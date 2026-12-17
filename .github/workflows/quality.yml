@@ -43,7 +43,7 @@ jobs:
           npm run test:e2e
           npm run test:backend:http
           npm run test:performance
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: quality-reports
@@ -76,7 +76,7 @@ jobs:
       - name: Bundle Worker locally without uploading
         run: npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
       - run: npm run test:worker
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: worker-smoke-report
