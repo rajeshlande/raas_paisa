@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "raas-paisa",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/account", "/account/*", "/api/*"],
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "raas-paisa",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+  },
+  "env": {
+    "staging": {
+      "name": "raas-paisa-staging",
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "raas-paisa-staging",
+        },
+      ],
+    },
+    "production": {
+      "name": "raas-paisa",
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "raas-paisa",
+        },
+      ],
+    },
+  },
+}

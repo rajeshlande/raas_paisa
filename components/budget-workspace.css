@@ -1,0 +1,353 @@
+.budget-workspace {
+  max-width: 1060px;
+}
+.budget-workspace .page-heading {
+  margin-bottom: 24px;
+}
+.budget-notice {
+  padding: 15px 18px;
+  background: var(--surface-tint, #eaf3e9);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text-muted);
+  line-height: 1.8;
+  margin: 18px 0;
+}
+.budget-notice > svg {
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.budget-notice p {
+  margin-top: 0;
+}
+.budget-month {
+  min-width: 190px;
+  margin: 0;
+}
+.budget-month > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.budget-month input {
+  min-width: 0;
+  width: 100%;
+}
+.budget-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 30px 0 20px;
+}
+.budget-heading h2 {
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+.budget-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.budget-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.budget-stats .card {
+  padding: 24px;
+  min-width: 0;
+}
+.budget-stats span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.budget-stats strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  margin-top: 13px;
+  overflow-wrap: anywhere;
+}
+.budget-progress {
+  padding: 28px;
+}
+.budget-progress h2 {
+  font-size: 20px;
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+.budget-progress p {
+  line-height: 1.9;
+  color: var(--text-muted);
+}
+.budget-progress .progress-track {
+  height: 9px;
+  margin: 24px 0;
+}
+.budget-progress .progress-track > span {
+  background: var(--green);
+}
+.budget-small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.9;
+}
+.budget-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text, #176b52);
+  text-align: left;
+}
+.budget-form {
+  max-width: 680px;
+  padding: 30px;
+}
+.budget-form h2 {
+  font-size: 24px;
+  font-weight: 500;
+  margin: 20px 0 12px;
+}
+.budget-form > p,
+.budget-delete > p {
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+.budget-form form {
+  margin-top: 28px;
+}
+.budget-limit {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 13px;
+  font-size: 18px;
+  background: var(--surface, white);
+  color: var(--foreground);
+}
+.budget-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding-top: 10px;
+}
+.budget-check input {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  margin: 2px 0 0;
+  accent-color: var(--accent-text, #176b52);
+}
+.budget-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.budget-delete,
+.budget-reload {
+  padding-top: 24px;
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.budget-delete h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.budget-workspace .error-banner {
+  flex-wrap: wrap;
+  line-height: 1.8;
+}
+.budget-home-shortcut {
+  margin: 0 0 24px;
+}
+@media (max-width: 1000px) {
+  .budget-stats {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .budget-stats .card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+  }
+  .budget-stats strong {
+    margin: 0;
+    font-size: 22px;
+    text-align: right;
+  }
+}
+@media (max-width: 700px) {
+  .budget-workspace .page-heading {
+    display: block;
+  }
+  .budget-month {
+    width: 100%;
+    margin-top: 24px;
+  }
+  .budget-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .budget-heading h2 {
+    font-size: 20px;
+  }
+  .budget-progress,
+  .budget-form {
+    padding: 22px 18px;
+  }
+  .budget-stats .card {
+    padding: 18px;
+  }
+  .budget-stats strong {
+    font-size: 21px;
+  }
+  .budget-form-actions .btn {
+    flex: 1;
+  }
+  .budget-notice {
+    padding: 14px;
+  }
+}
+
+.allocation-report article {
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+}
+.allocation-report article h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.allocation-status {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-strong);
+  font-size: 13px;
+}
+.allocation-report dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 0;
+}
+.allocation-report dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.allocation-report dd {
+  margin: 5px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.allocation-edit-row,
+.allocation-picker {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.allocation-edit-row label,
+.allocation-picker > .search-select {
+  flex: 1;
+  min-width: 0;
+}
+.allocation-picker > div {
+  flex: 1;
+  min-width: 0;
+}
+.budget-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.budget-form .field-label {
+  margin-bottom: 18px;
+}
+.budget-form .allocation-edit-row .field-label {
+  margin-bottom: 0;
+}
+.copy-allocation-list {
+  list-style: none;
+  padding: 0;
+}
+.copy-allocation-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 10px 0;
+}
+.budget-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .allocation-report dl {
+    gap: 8px;
+  }
+  .allocation-report dd {
+    font-size: 14px;
+  }
+  .allocation-picker {
+    flex-wrap: wrap;
+  }
+  .allocation-picker > div {
+    flex-basis: 100%;
+  }
+  .allocation-edit-row {
+    align-items: flex-end;
+  }
+}
+
+.budget-form .search-select-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 12px 40px 12px 34px;
+  margin: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.budget-form .search-select-control input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  .budget-form .search-select-control input {
+    font-size: 16px;
+  }
+  .allocation-picker > .search-select {
+    flex: 1 0 100%;
+  }
+}
+
+/* Account screens share budget layout without importing any demo repository. */
+.cloud-workspace .budget-workspace > h2 {
+  font-size: 24px;
+  font-weight: 500;
+  margin: 24px 0 16px;
+}
+.cloud-workspace .budget-form > h3 {
+  font-size: 20px;
+  font-weight: 500;
+  margin: 22px 0 12px;
+}

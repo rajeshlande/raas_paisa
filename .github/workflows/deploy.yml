@@ -1,0 +1,66 @@
+name: Manual Cloudflare Workers deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Protected GitHub environment and Worker target
+        type: choice
+        options: [staging, production]
+        default: staging
+        required: true
+      confirmation:
+        description: Type DEPLOY after reviewing docs/DEPLOYMENT.md and outstanding gates
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-deploy-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require explicit confirmation and default-branch source
+        env:
+          SOURCE_REF: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          test "$SOURCE_REF" = "$DEFAULT_BRANCH" || { echo 'Select the repository default branch.'; exit 1; }
+          test "$CONFIRMATION" = DEPLOY || { echo 'Explicit DEPLOY confirmation is required.'; exit 1; }
+
+  quality:
+    needs: authorize
+    uses: ./.github/workflows/quality.yml
+    permissions:
+      contents: read
+
+  deploy:
+    needs: [authorize, quality]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Explicit owner-approved deployment only
+        env:
+          DEPLOY_TARGET: ${{ inputs.target }}
+          DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}
+          RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run deploy:cloudflare -- --env "$DEPLOY_TARGET" --confirm

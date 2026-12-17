@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>P1 UX study — raas paisa</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f9f5;
+        --surface: #fff;
+        --text: #243c31;
+        --muted: #52644e;
+        --line: #dce5da;
+        --mint: #e9f2e6;
+        --accent: #176b52;
+        --reverse: #fff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px Arial,
+          Helvetica,
+          sans-serif;
+        line-height: 1.65;
+      }
+      body[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #101a16;
+        --surface: #18251f;
+        --text: #edf3ed;
+        --muted: #b2c2b0;
+        --line: #3b4d40;
+        --mint: #24392c;
+        --accent: #8bd6b0;
+        --reverse: #102017;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button,
+      select {
+        min-height: 44px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 9px 12px;
+      }
+      button:disabled {
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--reverse);
+      }
+      select:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .banner {
+        background: var(--mint);
+        padding: 12px 24px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .top {
+        padding: 24px 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+        letter-spacing: -0.5px;
+      }
+      .top p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: end;
+        flex-wrap: wrap;
+      }
+      .controls label {
+        font-size: 11px;
+        margin: 0;
+      }
+      .controls select {
+        display: block;
+        max-width: 260px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 210px 1fr;
+        max-width: 1260px;
+        margin: auto;
+        min-height: 80vh;
+      }
+      .sidebar {
+        padding: 30px 24px;
+        border-right: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 22px;
+        color: var(--accent);
+        letter-spacing: -1px;
+      }
+      .sidebar ul {
+        padding: 0;
+        list-style: none;
+        margin: 30px 0;
+      }
+      .sidebar li {
+        padding: 11px 0;
+        color: var(--muted);
+      }
+      .sidebar .future {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .sidebar p {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      main {
+        padding: 40px;
+        max-width: 950px;
+        width: 100%;
+        margin: auto;
+        align-self: start;
+      }
+      h2 {
+        font-size: 30px;
+        letter-spacing: -1px;
+        font-weight: 500;
+        line-height: 1.25;
+        margin: 8px 0 16px;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 0 0 14px;
+        font-weight: 600;
+      }
+      .eyebrow {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .toolbar,
+      .actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin: 24px 0;
+      }
+      .toolbar span {
+        font-weight: 600;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 24px 0;
+      }
+      .tiles section,
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 22px;
+      }
+      .tiles small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tiles strong {
+        display: block;
+        font-size: 23px;
+        font-weight: 500;
+        letter-spacing: -0.5px;
+        margin-top: 8px;
+      }
+      .card {
+        margin: 18px 0;
+      }
+      .card p {
+        color: var(--muted);
+      }
+      p.hint {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      .progress {
+        height: 10px;
+        border-radius: 9px;
+        background: var(--mint);
+        overflow: hidden;
+        margin: 20px 0;
+      }
+      .progress i {
+        height: 100%;
+        display: block;
+        background: var(--accent);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .row:last-of-type {
+        margin-bottom: 20px;
+      }
+      .row small {
+        display: block;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .row b {
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        font-size: 12px;
+        margin: 0 0 20px;
+      }
+      input {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 10px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 15px;
+        margin-top: 8px;
+      }
+      label.ack {
+        display: flex;
+        align-items: start;
+        gap: 10px;
+        font-weight: 400;
+      }
+      input[type="checkbox"] {
+        width: 18px;
+        min-height: 18px;
+        height: 18px;
+        margin: 3px 0 0;
+      }
+      .notice {
+        background: var(--mint);
+        border: 1px solid var(--line);
+        padding: 16px;
+        border-radius: 9px;
+        font-size: 13px;
+      }
+      .actions {
+        justify-content: flex-end;
+        margin-bottom: 0;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+      }
+      .foot {
+        font-size: 11px;
+        color: var(--muted);
+        margin: 30px 0;
+      }
+      .bottom {
+        display: none;
+      }
+      a {
+        color: var(--accent);
+      }
+      @media (max-width: 700px) {
+        .banner {
+          padding: 10px 16px;
+          font-size: 11px;
+        }
+        .top {
+          padding: 20px 16px;
+          display: block;
+        }
+        .controls {
+          margin-top: 18px;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 100px;
+        }
+        .controls select {
+          width: 100%;
+          max-width: none;
+          font-size: 13px;
+        }
+        .layout {
+          display: block;
+        }
+        .sidebar {
+          display: none;
+        }
+        main {
+          padding: 28px 16px 96px;
+        }
+        h2 {
+          font-size: 28px;
+        }
+        .tiles {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .tiles section {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px;
+        }
+        .tiles strong {
+          margin: 0;
+          font-size: 22px;
+        }
+        .card {
+          padding: 20px 16px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .row {
+          gap: 10px;
+        }
+        .row b {
+          font-size: 13px;
+        }
+        .bottom {
+          display: flex;
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          justify-content: space-around;
+          padding: 15px 8px max(15px, env(safe-area-inset-bottom));
+          border-top: 1px solid var(--line);
+          background: var(--surface);
+          font-size: 11px;
+          color: var(--muted);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="banner">
+      DESIGN ONLY · P1 review artifact · fictional examples · no data saved ·
+      future features are not implemented
+    </div>
+    <header class="top">
+      <div>
+        <h1>P1 screen studies</h1>
+        <p>raas paisa · approved navigation and product rules</p>
+      </div>
+      <div class="controls">
+        <label for="study">Screen study<select id="study"></select></label
+        ><label for="theme"
+          >Appearance<select id="theme">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select></label
+        >
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar" aria-label="Illustrative drawer">
+        <span class="brand">raas paisa</span>
+        <ul>
+          <li>Home</li>
+          <li>Activity</li>
+          <li>Insights</li>
+          <li class="future">Budgets · future</li>
+          <li class="future">Net worth · future</li>
+          <li>Settings</li>
+        </ul>
+        <p>
+          Drawer/sidebar additions only when built. The existing four phone tabs
+          remain unchanged.
+        </p>
+        <p>These controls are visual examples, not production actions.</p>
+      </aside>
+      <main id="scene"></main>
+    </div>
+    <div class="bottom" aria-label="Illustrative four-tab mobile bar">
+      <span>Home</span><span>Activity</span><span>Insights</span
+      ><span>Settings</span>
+    </div>
+    <script>
+      const scenes = {
+        budget: {
+          title: "Monthly budget",
+          phase: "P2 · overall budget demo design",
+          body: '<div class="toolbar"><span>December 2026</span><button disabled>Edit budget</button></div><div class="tiles"><section><small>Budget</small><strong>₹30,000</strong></section><section><small>Spent</small><strong>₹18,000</strong></section><section><small>Remaining</small><strong>₹12,000</strong></section></div><section class="card"><h3>A little room to breathe.</h3><p>60% of your overall budget used.</p><div class="progress"><i style="width:60%"></i></div><p class="hint">Spending includes all expenses in this month, not only the visible transaction page.</p></section><section class="card"><h3>Simple by design</h3><p>P2 starts with one monthly cap. Category allocations arrive in P5. Overspending will show clearly, but never block recording an expense.</p></section>',
+        },
+        "budget-edit": {
+          title: "Edit monthly budget",
+          phase: "P2 · full-page form / past-month confirmation",
+          body: '<p class="notice">You are correcting a past month. Review the new cap and confirm before saving. This does not change transactions.</p><section class="card"><h3>November 2026</h3><label>Monthly limit (INR)<input type="text" value="30000.00" readonly></label><p class="hint">The month cannot be changed on an existing budget.</p><label class="ack"><input type="checkbox" disabled> I confirm this past-month correction.</label><div class="actions"><button disabled>Cancel</button><button class="primary" disabled>Save budget</button></div></section>',
+        },
+        wealth: {
+          title: "Your net worth",
+          phase: "P3 · manual current balances only",
+          body: '<div class="tiles"><section><small>Assets</small><strong>₹8,00,000</strong></section><section><small>Liabilities</small><strong>₹2,00,000</strong></section><section><small>Net worth</small><strong>₹6,00,000</strong></section></div><section class="card"><h3>Your items</h3><div class="row"><span>Bank balance<small>Asset · Updated 7 Dec 2026</small></span><b>₹1,50,000</b></div><div class="row"><span>Investments<small>Asset · Updated 1 Dec 2026</small></span><b>₹6,50,000</b></div><div class="row"><span>Personal loan<small>Liability · Updated 7 Dec 2026</small></span><b>₹2,00,000</b></div><button disabled>Add item</button></section><section class="card"><h3>You keep the values current</h3><p>These are manually entered balances, not bank-connected or market-priced values. Updates never become income or expenses.</p><p class="hint">More than 35 days since valuation: show Stale. Current history/trend views are a later P6 slice.</p></section>',
+        },
+        balance: {
+          title: "Update a balance",
+          phase: "P3 · dated values, history-ready storage",
+          body: '<section class="card"><h3>Bank balance</h3><div class="grid"><label>Balance (INR)<input type="text" value="150000.00" readonly></label><label>Valuation date<input type="date" value="2026-12-07" readonly></label></div><label>Note (optional)<input type="text" value="Manual balance check" readonly></label><p class="hint">Dates after today are rejected. Correcting an existing date adds a revision; older values remain in history.</p><div class="actions"><button disabled>Cancel</button><button class="primary" disabled>Save balance</button></div></section><section class="card"><h3>Close an item safely</h3><p>Closing is a separate confirmed action that records zero on the closure date. Archiving alone never removes its balance from totals.</p><button disabled>Close with zero balance</button></section>',
+        },
+        subcategory: {
+          title: "Record an expense",
+          phase: "P4 · optional subcategory / existing form preserved",
+          body: '<section class="card"><h3>A little more detail, only if useful</h3><label>Description<input type="text" value="Weekly essentials" readonly></label><div class="grid"><label>Category · searchable<input type="text" value="Food & drinks" readonly></label><label>Subcategory · optional, searchable<input type="text" value="No subcategory" readonly></label></div><p class="hint">No subcategories yet. Add your own under Settings → Categories. Existing categories stay empty until you add children.</p><div class="grid"><label>Amount (INR)<input type="text" value="1500.00" readonly></label><label>Payment method · searchable<input type="text" value="UPI" readonly></label></div><div class="actions"><button disabled>Cancel</button><button class="primary" disabled>Add transaction</button></div></section>',
+        },
+        allocations: {
+          title: "Category budget limits",
+          phase: "P5 · atomic allocations and overall cap",
+          body: '<div class="tiles"><section><small>Overall cap</small><strong>₹30,000</strong></section><section><small>Allocated</small><strong>₹25,000</strong></section><section><small>Unallocated</small><strong>₹5,000</strong></section></div><section class="card"><h3>Allocate without double counting</h3><div class="row"><span>Food & drinks<small>Includes all children + No subcategory</small></span><b>₹10,000</b></div><div class="row"><span>Transport</span><b>₹5,000</b></div><div class="row"><span>Bills & utilities</span><b>₹10,000</b></div><p class="hint">Allocation total must not exceed the cap. Remaining-to-spend is different from Unallocated.</p><div class="actions"><button disabled>Cancel</button><button class="primary" disabled>Save allocations</button></div></section>',
+        },
+        history: {
+          title: "Net-worth history",
+          phase: "P6 · latest eligible values, not summed observations",
+          body: '<section class="card"><h3>As of 7 December 2026</h3><div class="row"><span>1 December 2026<small>First known values</small></span><b>₹5,80,000</b></div><div class="row"><span>7 December 2026</span><b>₹6,00,000</b></div><div class="row"><span>Before first valuation</span><b>Unknown</b></div><p class="hint">Illustrative as-of examples, not a connected financial history. Use the latest eligible revision per item/date; never add multiple valuations of one item.</p></section><section class="card"><h3>Stale and incomplete are not zero</h3><p>Carry older values forward with their dates and flag them after 35 days. Missing earlier history stays unknown. Archived nonzero balances still count.</p></section>',
+        },
+      };
+      const select = document.getElementById("study");
+      for (const [id, s] of Object.entries(scenes)) {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = s.title;
+        select.append(option);
+      }
+      function show() {
+        const s = scenes[select.value];
+        document.getElementById("scene").innerHTML =
+          '<div class="eyebrow">' +
+          s.phase +
+          "</div><h2>" +
+          s.title +
+          "</h2>" +
+          s.body +
+          '<p class="foot">Illustrative only. No application storage, API, finance calculation or real record is accessed. Buttons inside the studies are deliberately inactive.</p>';
+      }
+      select.addEventListener("change", show);
+      document
+        .getElementById("theme")
+        .addEventListener(
+          "change",
+          (e) => (document.body.dataset.theme = e.target.value),
+        );
+      show();
+    </script>
+  </body>
+</html>

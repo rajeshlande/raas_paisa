@@ -1,0 +1,15 @@
+# Generated framework, adapter, PWA and measurement output
+.next/
+.open-next/
+.wrangler/
+node_modules/
+public/sw.js
+public/offline.html
+reports/
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/
+
+# Generated from structured release history; exact output checked by release:check
+CHANGELOG.md

@@ -1,0 +1,44 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.env*
+!.env.example
+*.tsbuildinfo
+test-results/
+
+# Supabase CLI local state and secrets (never project credentials)
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env*
+
+# Short-lived release writer lock and staged replacements
+.release.lock
+*.release-*.tmp
+
+# Disposable local verification dumps, bootstrap SQL and runtime artifacts
+.cache/
+
+# Wrangler local bindings/secrets; only the empty example belongs in Git
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sql.gz
+.DS_Store
+# Generated public shell files are regenerated before every production build
+public/sw.js
+public/offline.html
+# Downloadable source handoffs are not repository inputs
+artifacts/
+
+# Generated verification evidence stays local / in CI artifacts, not source control
+/reports/
+
+# Generated UI evidence is preserved outside source control
+/screenshots/

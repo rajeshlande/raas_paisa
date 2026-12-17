@@ -1,0 +1,85 @@
+name: UI quality and performance
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:schema:check
+      - run: npm run release:verify
+      - run: npm run release:check
+      - run: npm run test:release
+      - run: npm run test:db-types-tool
+      - run: npm run check:docs
+      - run: npm run test:docs
+      - run: npm run check:deployment
+      - run: npm run test:deployment
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Run production quality checks
+        run: |
+          npm start -- --port 3000 > /tmp/raas-paisa.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:3000/login > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:e2e
+          npm run test:backend:http
+          npm run test:performance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-reports
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            reports/
+            screenshots/
+            test-results/
+
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run release:verify
+      - run: npm run check:docs
+      - run: npm run test:docs
+      - run: npm run check:deployment
+      - run: npm run build:cloudflare -- --env staging
+      - name: Bundle Worker locally without uploading
+        run: npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
+      - run: npm run test:worker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worker-smoke-report
+          retention-days: 14
+          if-no-files-found: warn
+          path: reports/cloudflare-smoke.json

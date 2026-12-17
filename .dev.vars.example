@@ -1,0 +1,5 @@
+# Optional local Wrangler/OpenNext preview environment selector.
+# Copy to .dev.vars (ignored). Never put real values in this example.
+NEXTJS_ENV=production
+# For real local account verification, follow P8-LOCAL-STACK.md instead.
+# Hosted runtime settings belong on EACH Cloudflare Worker, not in this file.

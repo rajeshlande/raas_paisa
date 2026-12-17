@@ -1,0 +1,19 @@
+import { defineConfig } from "@playwright/test";
+export default defineConfig({
+  testDir: "./tests",
+  testMatch: [
+    "backend-http.spec.ts",
+    "z-account-taxonomy-http.spec.ts",
+    "z-account-budget-http.spec.ts",
+    "z-account-wealth-http.spec.ts",
+    "zz-account-wealth-ui.spec.ts",
+  ],
+  use: {
+    baseURL: "http://localhost:3002",
+    browserName: "chromium",
+    serviceWorkers: "block",
+  },
+  workers: 1,
+  reporter: "list",
+  timeout: 30000,
+});

@@ -1,0 +1,115 @@
+.account-wealth {
+  min-width: 0;
+}
+.account-wealth > h2 {
+  font-size: 26px;
+  font-weight: 500;
+  margin: 24px 0 16px;
+}
+.account-wealth h3 {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.account-wealth .wealth-form > h3,
+.account-wealth .wealth-history > h3 {
+  font-size: 22px;
+  margin: 24px 0 16px;
+}
+.account-wealth .wealth-item h3 {
+  font-size: 17px;
+}
+.account-wealth .wealth-item h4 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 14px;
+}
+.account-wealth .wealth-form > p {
+  line-height: 1.9;
+}
+.account-wealth-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.account-wealth-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 20px;
+  margin: 24px 0;
+}
+.account-wealth-controls .field-label {
+  flex: 1 1 180px;
+  margin: 0;
+  min-width: 0;
+}
+.account-wealth-controls input,
+.account-wealth-controls select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--foreground);
+}
+.account-wealth .wealth-form .field-label > span {
+  font-weight: 400;
+}
+.account-wealth .wealth-actions {
+  align-items: center;
+}
+.account-wealth-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+.account-wealth-table {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.account-wealth-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.account-wealth-table caption {
+  text-align: left;
+  padding: 18px;
+  font-size: 16px;
+}
+.account-wealth-table th,
+.account-wealth-table td {
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  min-width: 120px;
+  font-weight: 400;
+}
+.account-wealth-table thead th {
+  font-weight: 600;
+}
+.account-wealth .wealth-reload .btn {
+  margin: 4px 0;
+}
+@media (max-width: 700px) {
+  .account-wealth-controls {
+    padding: 18px;
+  }
+  .account-wealth .wealth-actions .btn {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+  }
+  .account-wealth .wealth-form-actions .btn {
+    flex-basis: 100%;
+  }
+}
