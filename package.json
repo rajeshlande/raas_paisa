@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
-    "@noble/hashes": "1.8.2",
+    "@noble/hashes": "2.5.0",
     "@radix-ui/react-dialog": "latest",
     "@radix-ui/react-slot": "latest",
     "@supabase/ssr": "0.12.7",
