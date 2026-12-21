@@ -34,7 +34,8 @@ export default function CategoryBudgetUpgrade({
       <p>
         Enable optional category allocations and Copy previous month. Existing
         overall caps and their revisions are retained; no allocations are
-        invented. Enable optional subcategories in Configuration first.
+        invented. Enable optional subcategories first in Configuration →
+        Categories using the reviewed compatibility upgrade.
       </p>
       <Button
         variant="outline"
@@ -55,7 +56,8 @@ export default function CategoryBudgetUpgrade({
       </Button>
       <p className="budget-small">
         Close older tabs before upgrading. Retained v1 copies are not a safe
-        rollback after new changes. Export recovery copies in Configuration.
+        rollback after new changes. Export recovery copies in Configuration →
+        App & data.
       </p>
       {error && !preview && (
         <p className="error-banner" role="alert">

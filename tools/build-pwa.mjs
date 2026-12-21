@@ -2,6 +2,13 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 const root = process.cwd();
+// Generated public files are ignored by Git: always recreate the offline shell
+// from maintained source, including in a clean checkout without prior output.
+await fs.mkdir(path.join(root, "public"), { recursive: true });
+await fs.copyFile(
+  path.join(root, "pwa/offline.html"),
+  path.join(root, "public/offline.html"),
+);
 async function walk(dir) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   const lists = await Promise.all(

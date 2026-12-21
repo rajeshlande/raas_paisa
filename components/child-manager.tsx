@@ -74,6 +74,8 @@ export default function ChildManager({
     };
   }, [editor, name, parent, validateChange]);
   const children = parent.subcategories ?? [];
+  const activeCount = children.filter((child) => child.active).length;
+  const visibleChildren = children.filter((child) => archived || child.active);
   const open = (action: ChildChange["action"], child: ConfigEntry | null) => {
     onBegin();
     setEditor({ action, child, id: child?.id ?? crypto.randomUUID() });
@@ -99,7 +101,14 @@ export default function ChildManager({
   return (
     <details className="subcategory-manager">
       <summary>
-        Subcategories for {parent.name} <span>({children.length})</span>
+        Subcategories for {parent.name}{" "}
+        <span>
+          ({activeCount} active
+          {children.length > activeCount
+            ? ` · ${children.length - activeCount} archived`
+            : ""}
+          )
+        </span>
       </summary>
       {!parent.active && (
         <p>
@@ -107,58 +116,64 @@ export default function ChildManager({
           selected for new expenses.
         </p>
       )}
-      {!children.length && (
-        <p>No children yet. “No subcategory” is always available.</p>
+      <p className="subcategory-help">
+        Optional detail within {parent.name}. “No subcategory” is always
+        available.
+      </p>
+      {!visibleChildren.length && (
+        <p>
+          {children.length
+            ? "All subcategories are archived. Turn on Show archived options to restore one."
+            : "No subcategories yet. Add one only if you need more detail."}
+        </p>
       )}
       <ul>
-        {children
-          .filter((c) => archived || c.active)
-          .map((c) => {
-            const uses = getUsage
-              ? getUsage(c.id)
-              : transactions.filter((t) => t.subcategoryId === c.id).length;
-            return (
-              <li key={c.id} data-child-name={c.name}>
-                <div>
-                  <strong>{c.name}</strong>
-                  <small>
-                    {c.active ? "Active" : "Archived"} · {uses} recorded{" "}
-                    {uses === 1 ? "transaction" : "transactions"}
-                    {c.previousNames.length ? " · Has historical labels" : ""}
-                  </small>
-                </div>
-                <div className="taxonomy-actions">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || unavailable}
-                    onClick={() => open("rename", c)}
-                    aria-label={`Rename subcategory ${c.name}`}
-                  >
-                    Rename
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || unavailable}
-                    onClick={() => open(c.active ? "archive" : "restore", c)}
-                    aria-label={`${c.active ? "Archive" : "Restore"} subcategory ${c.name}`}
-                  >
-                    {c.active ? "Archive" : "Restore"}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || unavailable || uses > 0}
-                    onClick={() => open("delete", c)}
-                    aria-label={`Delete subcategory ${c.name}`}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
+        {visibleChildren.map((c) => {
+          const uses = getUsage
+            ? getUsage(c.id)
+            : transactions.filter((t) => t.subcategoryId === c.id).length;
+          return (
+            <li key={c.id} data-child-name={c.name}>
+              <div>
+                <strong>{c.name}</strong>
+                <small>
+                  {c.active ? "Active" : "Archived"} · {uses} recorded{" "}
+                  {uses === 1 ? "transaction" : "transactions"}
+                  {c.previousNames.length ? " · Has historical labels" : ""}
+                </small>
+              </div>
+              <div className="taxonomy-actions">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || unavailable}
+                  onClick={() => open("rename", c)}
+                  aria-label={`Rename subcategory ${c.name}`}
+                >
+                  Rename
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || unavailable}
+                  onClick={() => open(c.active ? "archive" : "restore", c)}
+                  aria-label={`${c.active ? "Archive" : "Restore"} subcategory ${c.name}`}
+                >
+                  {c.active ? "Archive" : "Restore"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || unavailable || uses > 0}
+                  onClick={() => open("delete", c)}
+                  aria-label={`Delete subcategory ${c.name}`}
+                >
+                  Delete
+                </Button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       <Button
         variant="outline"
@@ -175,7 +190,7 @@ export default function ChildManager({
           if (!v && !busy) setEditor(null);
         }}
       >
-        <DialogContent>
+        <DialogContent className="hub-editor">
           <DialogTitle>
             {add
               ? "Add"
@@ -194,6 +209,7 @@ export default function ChildManager({
               : "Changes apply within this expense parent. Renames and archives never rewrite recorded transaction labels."}
           </DialogDescription>
           <form
+            data-protect-draft
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
@@ -204,7 +220,6 @@ export default function ChildManager({
                 Subcategory name
                 <input
                   aria-label="Subcategory name"
-                  autoFocus
                   maxLength={50}
                   value={name}
                   onChange={(e) => setName(e.target.value)}

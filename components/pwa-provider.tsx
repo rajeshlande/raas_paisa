@@ -41,7 +41,57 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [updateError, setUpdateError] = useState("");
   const prompt = useRef<InstallEvent | null>(null);
+  const banner = useRef<HTMLDivElement | null>(null);
+  // Only transient edit markers: never copy field values into storage or caches.
+  useEffect(() => {
+    const mark = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (
+        event.type === "click" &&
+        !target.closest('[role="option"], .type-picker button')
+      )
+        return;
+      target
+        .closest("form[data-protect-draft]")
+        ?.setAttribute("data-unsaved-draft", "true");
+    };
+    document.addEventListener("input", mark, true);
+    document.addEventListener("change", mark, true);
+    document.addEventListener("click", mark, true);
+    return () => {
+      document.removeEventListener("input", mark, true);
+      document.removeEventListener("change", mark, true);
+      document.removeEventListener("click", mark, true);
+    };
+  }, []);
+  const hasEditedForm = () =>
+    !!document.querySelector('form[data-unsaved-draft="true"]');
+
+  useEffect(() => {
+    if (!waiting || dismissed || !banner.current) return;
+    const element = banner.current;
+    const root = document.documentElement;
+    const measure = () =>
+      root.style.setProperty(
+        "--pwa-update-clearance",
+        `${element.getBoundingClientRect().height + 12}px`,
+      );
+    measure();
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(measure)
+        : null;
+    observer?.observe(element);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--pwa-update-clearance");
+    };
+  }, [waiting, dismissed]);
   useEffect(() => {
     const media = window.matchMedia("(display-mode: standalone)");
     const check = () =>
@@ -70,6 +120,14 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     const controller = () => {
       if (reloading) return;
       if (updateBusyRef.current) {
+        if (hasEditedForm()) {
+          updateBusyRef.current = false;
+          setUpdateBusy(false);
+          setUpdateError(
+            "Save or cancel your edited form before updating. Your inputs are kept.",
+          );
+          return;
+        }
         reloading = true;
         window.location.reload();
       }
@@ -126,8 +184,9 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       prompt.current = null;
       try {
         await event.prompt();
-        const choice = await event.userChoice;
-        if (choice.outcome === "accepted") setInstalled(true);
+        await event.userChoice;
+        // Acceptance is not proof of installation. appinstalled or standalone
+        // detection is authoritative; a dismissed prompt can use menu help.
       } catch {
         setGuide(true);
       }
@@ -146,21 +205,35 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
       {waiting && !dismissed && (
-        <div className="pwa-update-banner" role="status">
+        <div ref={banner} className="pwa-update-banner" role="status">
           <span>
             <RefreshCw size={17} />
             <strong>A fresh version is ready.</strong>
           </span>
           <p>Finish or cancel any open form first. Updating reloads the app.</p>
+          {updateError && <p role="alert">{updateError}</p>}
           <div>
             <Button
               size="sm"
               disabled={updateBusy}
               onClick={() => {
                 if (!navigator.onLine) {
-                  setGuide(true);
+                  setUpdateError(
+                    "Reconnect to update. Your current version stays open.",
+                  );
                   return;
                 }
+                if (hasEditedForm()) {
+                  setUpdateError(
+                    "Save or cancel your edited form before updating. Your inputs are kept.",
+                  );
+                  return;
+                }
+                if (waiting.state === "activated") {
+                  window.location.reload();
+                  return;
+                }
+                setUpdateError("");
                 setUpdateBusy(true);
                 updateBusyRef.current = true;
                 waiting.postMessage({ type: "ACTIVATE_UPDATE" });
@@ -183,7 +256,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
           <span className="modal-icon">
             <Smartphone size={25} />
           </span>
-          <DialogTitle>Your money, closer at hand.</DialogTitle>
+          <DialogTitle>Install your pocket ledger</DialogTitle>
           <DialogDescription>
             Install raas paisa for an app-like window and home-screen access.
           </DialogDescription>
@@ -210,8 +283,10 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
             (or localhost).
           </div>
           <p className="settings-copy">
-            This remains a local demo: no real authentication, cloud sync or
-            backup. Browser storage can still be cleared or evicted.
+            The demo has no real authentication, cloud sync or backup. Its
+            entries stay in this browser and storage may be cleared or evicted.
+            The separate account workspace requires internet access; account
+            pages and financial responses are never stored in the offline cache.
           </p>
           <Button className="full-width" onClick={() => setGuide(false)}>
             Got it
@@ -245,14 +320,15 @@ export function PwaControl() {
     </button>
   );
 }
-export function OfflineStatus() {
+export function OfflineStatus({ account = false }: { account?: boolean }) {
   const { offline } = usePwa();
   return offline ? (
     <div className="offline-status" role="status">
       <WifiOff size={15} />
       <span>
-        You’re offline. Demo entries save on this device only — nothing is
-        synced.
+        {account
+          ? "You’re offline. Account data needs a connection. Changes are not queued for sync."
+          : "You’re offline. Demo entries save on this device only — nothing is synced."}
       </span>
     </div>
   ) : null;
@@ -264,7 +340,7 @@ export function PwaSettings() {
       <span className="modal-icon">
         <Smartphone size={25} />
       </span>
-      <h2>Small enough to go everywhere.</h2>
+      <h2>Your ledger, on your home screen</h2>
       <p className="settings-copy">
         Add raas paisa to your home screen. The public demo shell and your
         browser-local entries can work offline after setup.

@@ -530,6 +530,7 @@ function CategoryBudgetForm({
   };
   return (
     <form
+      data-protect-draft
       ref={formRef}
       className="card budget-form"
       noValidate

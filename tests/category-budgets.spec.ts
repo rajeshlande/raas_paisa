@@ -1,3 +1,8 @@
+import {
+  seedTaxonomy,
+  mutateTaxonomyFixture,
+} from "./fixtures/taxonomy-workspace";
+import { changeAccountParent } from "../lib/taxonomy";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const KEY = "raas_paisa_demo_budgets_v2";
@@ -18,16 +23,7 @@ async function start(page: Page) {
     .getByRole("button", { name: "Explore the demo", exact: true })
     .click();
   await nav(page, "Configuration");
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade", exact: true })
-    .click();
-  await page.getByRole("checkbox", { name: /I closed old tabs/ }).check();
-  await page
-    .getByRole("button", { name: "Enable subcategories", exact: true })
-    .click();
-  await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
+  await seedTaxonomy(page);
   await nav(page, "Budgets");
   await page
     .getByRole("button", {
@@ -98,20 +94,13 @@ test("A01 explicit upgrade can cancel, needs P4 and preserves old cap bytes", as
     })
     .click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Configuration first" }),
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Configuration → Categories first" }),
   ).toBeVisible();
   expect(await raw(page)).toBeNull();
   await nav(page, "Configuration");
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade", exact: true })
-    .click();
-  await page.getByRole("checkbox", { name: /I closed old tabs/ }).check();
-  await page
-    .getByRole("button", { name: "Enable subcategories", exact: true })
-    .click();
-  await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
+  await seedTaxonomy(page);
   await nav(page, "Budgets");
   await page
     .getByRole("button", { name: "Create budget", exact: true })
@@ -240,13 +229,20 @@ test("A03/A04 archived source allocations are explicitly excluded and labelled, 
   await start(page);
   await create(page, "2026-11");
   await nav(page, "Configuration");
-  await page
-    .getByRole("button", { name: "Archive Food & drinks", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Archive option", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await mutateTaxonomyFixture(page, (workspace) => ({
+    ...workspace,
+    configuration: {
+      contractVersion: 2,
+      data: changeAccountParent(workspace.configuration.data, {
+        type: "expense",
+        kind: "categories",
+        action: "archive",
+        id: workspace.configuration.data.expense.categories.find(
+          (entry) => entry.name === "Food & drinks",
+        )!.id,
+      }),
+    },
+  }));
   await nav(page, "Budgets");
   await page.getByLabel("Budget month").fill("2026-12");
   await page
@@ -414,16 +410,7 @@ test("A05 offline first-entry upgrade, category save, copy and reload remain ava
     .getByRole("button", { name: "Explore the demo", exact: true })
     .click();
   await nav(page, "Configuration");
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade", exact: true })
-    .click();
-  await page.getByRole("checkbox", { name: /I closed old tabs/ }).check();
-  await page
-    .getByRole("button", { name: "Enable subcategories", exact: true })
-    .click();
-  await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
+  await seedTaxonomy(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
@@ -560,7 +547,11 @@ test("A05 an old-tab budget fork blocks edits and exports both branches for revi
     page.getByRole("button", { name: "Edit budget", exact: true }),
   ).toBeDisabled();
   expect(await raw(page)).toBe(canonical);
-  await nav(page, "Configuration");
+  await nav(page, "Settings");
+  await page
+    .getByRole("navigation", { name: "Settings sections", exact: true })
+    .getByRole("button", { name: /^App & data/ })
+    .click();
   const waiting = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Export recovery copies", exact: true })
@@ -583,16 +574,7 @@ test("A05 another tab's format upgrade keeps a legacy draft visible but disables
     .getByRole("button", { name: "Explore the demo", exact: true })
     .click();
   await nav(page, "Configuration");
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade", exact: true })
-    .click();
-  await page.getByRole("checkbox", { name: /I closed old tabs/ }).check();
-  await page
-    .getByRole("button", { name: "Enable subcategories", exact: true })
-    .click();
-  await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
+  await seedTaxonomy(page);
   await nav(page, "Budgets");
   await page
     .getByRole("button", { name: "Create budget", exact: true })

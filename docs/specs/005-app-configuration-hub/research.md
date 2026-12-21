@@ -1,0 +1,9 @@
+# Compatibility decisions
+
+- User confirmation “complete app configuration” explicitly supersedes the previous payment-only UI scope. It does not permit erasing saved data or inventing accounting/settings capabilities.
+- Keep Payment methods as the initial section so existing entry points and the reviewed21-name list remain familiar. Categories/library/upgrade live in a clearly selected separate section, not mixed into payment rows. Navigation alone never persists finance data.
+- Reuse existing ConfigChange, safe v2 parent wrappers, ChildManager and child operations. Budget/usage/children/history constraints remain authoritative even if a displayed use count is zero. Do not add reparenting, three-level taxonomy or silent history rewriting.
+- Demo compatibility UI invokes established migration preview/lock/retained-snapshot behavior. Account upgrade invokes established contractVersion2 revision PATCH, with empty child arrays and no automatic starter children. Both require explicit review and preserve recorded labels/money; no new SQL/API is needed.
+- Existing appearance/install/version/profile/reporting/recovery/reset capabilities suffice for an honest complete configurator. Fixed INR/timezone remain read-only; demo reset remains sample transactions with its original confirmation, not whole-account data deletion. Local plain-text recovery copies are not account backups or automatic restore points.
+- Lazy hub/category/catalogue/styles keep original route payload budgets. No external imagery/library/new dependency. Run browser suites serially in the approximately2GBsandbox rather than repeating the prior resource-exhaustion mistake.
+- Actual Spec Kit create-feature/setup-plan/prerequisite scripts are used. Guides stay under docs; release via established controlled minor bump. No archive, push, deploy or hosted SQL authorized.

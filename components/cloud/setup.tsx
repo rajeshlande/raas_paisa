@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
+import { PwaControl } from "@/components/pwa-provider";
 import { Database, ArrowRight } from "lucide-react";
 export function CloudSetup() {
   return (
@@ -8,6 +9,7 @@ export function CloudSetup() {
       <div className="cloud-gate-header">
         <Brand />
         <ThemeMenu />
+        <PwaControl />
       </div>
       <div className="card cloud-auth-card">
         <span className="modal-icon">
@@ -23,7 +25,9 @@ export function CloudSetup() {
           <li>
             Configure the server-only Supabase settings and exact callback URLs.
           </li>
-          <li>Run the live-project verification checklist in BACKEND.md.</li>
+          <li>
+            Run the live-project verification checklist in docs/BACKEND.md.
+          </li>
         </ol>
         <p>
           Your browser-local demo stays separate. Its entries won’t be uploaded

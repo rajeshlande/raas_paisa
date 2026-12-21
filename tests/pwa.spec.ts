@@ -126,29 +126,27 @@ test("offline reload, transaction create/edit and configuration persist without 
     .click();
   await page
     .getByRole("button", {
-      name: "Manage categories & payment methods",
+      name: "Open app configuration",
       exact: true,
     })
     .click();
-  await page.getByRole("button", { name: "Add category", exact: true }).click();
-  await page.getByLabel("Option name").fill("Offline category");
-  await page.getByRole("button", { name: "Add option", exact: true }).click();
-  await expect(
-    page.getByText("Offline category", { exact: true }),
-  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Add payment method", exact: true })
+    .click();
+  await page.getByLabel("Payment method name").fill("Offline method");
+  await page.getByRole("button", { name: "Add method", exact: true }).click();
+  await expect(page.getByText("Offline method", { exact: true })).toBeVisible();
   await page.reload();
   await page
     .getByRole("button", { name: "Mobile settings", exact: true })
     .click();
   await page
     .getByRole("button", {
-      name: "Manage categories & payment methods",
+      name: "Open app configuration",
       exact: true,
     })
     .click();
-  await expect(
-    page.getByText("Offline category", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Offline method", { exact: true })).toBeVisible();
   await page
     .getByRole("button", { name: "Mobile transactions", exact: true })
     .click();
@@ -177,7 +175,7 @@ test("offline reload, transaction create/edit and configuration persist without 
     return result;
   });
   expect(cacheContents).not.toContain("OFFLINE PRIVATE TEST ENTRY");
-  expect(cacheContents).not.toContain("Offline category");
+  expect(cacheContents).not.toContain("Offline method");
   await page.screenshot({
     path: "screenshots/mobile-pwa-offline.png",
     fullPage: true,
@@ -219,6 +217,10 @@ test("installation instructions and offline setup status are available", async (
   await start(page);
   await ready(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Settings sections", exact: true })
+    .getByRole("button", { name: /^App & data/ })
+    .click();
   await expect(
     page.getByText("Offline setup ready", { exact: true }),
   ).toBeVisible();
@@ -266,12 +268,12 @@ for (const width of [320, 390, 768])
         .click();
       await page
         .getByRole("button", {
-          name: "Manage categories & payment methods",
+          name: "Open app configuration",
           exact: true,
         })
         .click();
       await expect(
-        page.getByRole("heading", { name: "A little setup. A better fit." }),
+        page.getByRole("heading", { name: "Configure your workspace." }),
       ).toBeVisible();
       expect(
         await page.evaluate(
@@ -279,7 +281,7 @@ for (const width of [320, 390, 768])
         ),
       ).toBe(true);
       await page
-        .getByRole("button", { name: "Add category", exact: true })
+        .getByRole("button", { name: "Add payment method", exact: true })
         .click();
       expect(
         await page.evaluate(

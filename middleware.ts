@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { PRIVATE_HEADERS } from "@/lib/backend/http";
 import type { Database } from "@/lib/supabase/database-contract";
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   try {
     const config = supabaseConfig();
@@ -43,5 +43,9 @@ export async function proxy(request: NextRequest) {
   );
   return response;
 }
+// Compatibility bridge: middleware.ts defaults to Edge; Proxy is Node-only.
+// Do not set a page runtime here: Next 16.5 treats it as a page rendering option.
+// Keep the supported (but Next-deprecated) middleware convention until Node Proxy
+// support is stable on the adapter. Do not silence the adapter warning instead.
 // Refresh only the server-rendered cloud area; route handlers own their cookie writes.
 export const config = { matcher: ["/account/:path*"] };

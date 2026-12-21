@@ -1,3 +1,9 @@
+import { changeAccountParent } from "../lib/taxonomy";
+import {
+  seedTaxonomy,
+  fixtureChild,
+  mutateTaxonomyFixture,
+} from "./fixtures/taxonomy-workspace";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const KEY = "raas_paisa_demo_workspace_v2";
@@ -11,34 +17,18 @@ async function enter(page: Page) {
     .click();
 }
 async function enable(page: Page) {
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade", exact: true })
-    .click();
-  await page.getByRole("checkbox", { name: /I closed old tabs/ }).check();
-  await page
-    .getByRole("button", { name: "Enable subcategories", exact: true })
-    .click();
-  await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
+  await seedTaxonomy(page);
 }
 async function addChild(
   page: Page,
   name = "Groceries",
   parent = "Food & drinks",
 ) {
-  const summary = page
-    .locator("summary")
-    .filter({ hasText: `Subcategories for ${parent} (` });
-  await summary.click();
-  await page
-    .getByRole("button", { name: `Add subcategory to ${parent}`, exact: true })
-    .click();
-  await page.getByLabel("Subcategory name", { exact: true }).fill(name);
-  await page
-    .getByRole("button", { name: "Add subcategory", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await fixtureChild(page, parent, {
+    action: "add",
+    id: crypto.randomUUID(),
+    name,
+  });
 }
 async function choose(page: Page, label: string, name: string) {
   await page.getByRole("combobox", { name: label, exact: true }).fill(name);
@@ -69,64 +59,23 @@ async function editCreated(page: Page) {
     .click();
   await expect(page.locator("[data-transaction-screen]")).toBeVisible();
 }
-test("explicit upgrade can cancel without writes; full upgrade preserves legacy bytes", async ({
+test("payment-only configuration never upgrades or erases retained taxonomy automatically", async ({
   page,
-  context,
 }) => {
   await enter(page);
-  const before = await page.evaluate(() => [
-    localStorage.getItem("raas_paisa_demo_transactions_v1"),
-    localStorage.getItem("raas_paisa_demo_configuration_v1"),
-  ]);
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Enable subcategories", exact: true }),
-  ).toBeDisabled();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(
     await page.evaluate((key) => localStorage.getItem(key), KEY),
   ).toBeNull();
-  await enable(page);
-  expect(
-    await page.evaluate(() => [
-      localStorage.getItem("raas_paisa_demo_transactions_v1"),
-      localStorage.getItem("raas_paisa_demo_configuration_v1"),
-    ]),
-  ).toEqual(before);
-  expect(
-    (await workspace(page)).transactions.every(
-      (t: { subcategoryId: string | null }) => t.subcategoryId === null,
-    ),
-  ).toBe(true);
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller)
-      await new Promise<void>((resolve) =>
-        navigator.serviceWorker.addEventListener(
-          "controllerchange",
-          () => resolve(),
-          { once: true },
-        ),
-      );
-  });
-  const canonical = await page.evaluate(
-    (key) => localStorage.getItem(key),
-    KEY,
-  );
-  await context.setOffline(true);
-  await page.reload();
-  await page
-    .getByRole("button", { name: "Configuration", exact: true })
-    .click();
   await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
-  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBe(
-    canonical,
-  );
-  await context.setOffline(false);
+    page.getByRole("button", {
+      name: "Preview subcategory upgrade",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await enable(page);
+  const before = await workspace(page);
+  await page.reload();
+  expect((await workspace(page)).configuration).toEqual(before.configuration);
 });
 test("children are searchable and optional; type/parent switching clears them", async ({
   page,
@@ -177,25 +126,20 @@ test("recorded child labels survive rename/archive and legacy default CSV stays 
   await page
     .getByRole("button", { name: "Configuration", exact: true })
     .click();
-  await page
-    .locator("summary")
-    .filter({ hasText: "Subcategories for Food & drinks (" })
-    .click();
-  await page
-    .getByRole("button", { name: "Rename subcategory Groceries", exact: true })
-    .click();
-  await page.getByLabel("Subcategory name", { exact: true }).fill("Market");
-  await page
-    .getByRole("button", { name: "Save subcategory name", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Archive subcategory Market", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Archive subcategory", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const child = (
+    await workspace(page)
+  ).configuration.data.expense.categories[0].subcategories.find(
+    (entry: any) => entry.name === "Groceries",
+  );
+  await fixtureChild(page, "Food & drinks", {
+    action: "rename",
+    id: child.id,
+    name: "Market",
+  });
+  await fixtureChild(page, "Food & drinks", {
+    action: "archive",
+    id: child.id,
+  });
   await editCreated(page);
   await expect(
     page.getByRole("combobox", { name: "Subcategory (optional)", exact: true }),
@@ -302,21 +246,11 @@ test("cross-tab revision conflict keeps unsaved input instead of overwriting", a
     .fill("Stale editor input");
   const other = await context.newPage();
   await enter(other);
-  await other
-    .locator("summary")
-    .filter({ hasText: "Subcategories for Food & drinks (" })
-    .click();
-  await other
-    .getByRole("button", {
-      name: "Add subcategory to Food & drinks",
-      exact: true,
-    })
-    .click();
-  await other.getByLabel("Subcategory name", { exact: true }).fill("Dining");
-  await other
-    .getByRole("button", { name: "Add subcategory", exact: true })
-    .click();
-  await expect(other.getByRole("dialog")).toHaveCount(0);
+  await fixtureChild(other, "Food & drinks", {
+    action: "add",
+    id: crypto.randomUUID(),
+    name: "Dining",
+  });
   await page.bringToFront();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(
@@ -331,11 +265,12 @@ test("cross-tab revision conflict keeps unsaved input instead of overwriting", a
     ),
   ).toBeTruthy();
 });
-test("old-tab fork blocks editing and offers both recovery copies", async ({
+test("old-tab fork blocks payment editing and preserves both raw copies", async ({
   page,
 }) => {
   await enter(page);
   await enable(page);
+  const before = await page.evaluate((key) => localStorage.getItem(key), KEY);
   await page.evaluate(() => {
     localStorage.setItem("raas_paisa_demo_transactions_v1", "[]");
     dispatchEvent(
@@ -343,23 +278,21 @@ test("old-tab fork blocks editing and offers both recovery copies", async ({
     );
   });
   await expect(
-    page.getByRole("button", { name: "Add category", exact: true }),
+    page.getByRole("button", { name: "Add payment method", exact: true }),
   ).toBeDisabled();
-  const download = page.waitForEvent("download");
-  await page
-    .getByRole("button", { name: "Export recovery copies", exact: true })
-    .click();
-  const d = await download;
-  const fs = await import("node:fs/promises");
-  const data = JSON.parse(await fs.readFile((await d.path())!, "utf8"));
-  expect(data.copies.raas_paisa_demo_transactions_v1).toBe("[]");
-  expect(data.copies.raas_paisa_demo_workspace_v2).not.toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBe(
+    before,
+  );
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("raas_paisa_demo_transactions_v1"),
+    ),
+  ).toBe("[]");
 });
 for (const width of [320, 390, 768, 1440])
   for (const theme of ["light", "dark"] as const)
-    test(`offline upgrade and accessible child manager at ${width}px ${theme}`, async ({
+    test(`retained taxonomy remains selectable after payment-only redesign ${width} ${theme}`, async ({
       page,
-      context,
     }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: theme });
@@ -367,55 +300,11 @@ for (const width of [320, 390, 768, 1440])
       await page
         .getByRole("button", { name: "Explore the demo", exact: true })
         .click();
-      if (width < 701)
-        await page
-          .getByRole("button", { name: "Open navigation", exact: true })
-          .click();
-      await page
-        .getByRole("button", { name: "Configuration", exact: true })
-        .click();
-      await expect(
-        page.getByRole("button", {
-          name: "Preview subcategory upgrade",
-          exact: true,
-        }),
-      ).toBeVisible();
-      await context.setOffline(true);
       await enable(page);
-      await addChild(page);
-      await page
-        .getByRole("button", {
-          name: "Rename subcategory Groceries",
-          exact: true,
-        })
-        .click();
-      await page
-        .getByLabel("Subcategory name", { exact: true })
-        .fill("Offline market");
-      await page
-        .getByRole("button", { name: "Save subcategory name", exact: true })
-        .click();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      expect(
-        (await workspace(page)).configuration.data.expense.categories[0]
-          .subcategories[0].name,
-      ).toBe("Offline market");
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
-      const toasts = page.locator("[data-sonner-toast]");
-      for (const toast of await toasts.all())
-        await expect(toast).toHaveCSS("opacity", "1");
-      await page.screenshot({
-        path: `reports/p4/configuration-${width}-${theme}.png`,
-        fullPage: true,
-      });
-      const axe = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-        .analyze();
-      expect(axe.violations).toEqual([]);
+      await addChild(page, "Offline market");
+      const before = (await workspace(page)).configuration.data.expense
+        .categories;
+      await expect(page.locator(".subcategory-manager")).toHaveCount(0);
       if (width < 701)
         await page
           .getByRole("button", { name: "Open navigation", exact: true })
@@ -433,78 +322,30 @@ for (const width of [320, 390, 768, 1440])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page.screenshot({
-        path: `reports/p4/editor-${width}-${theme}.png`,
-        fullPage: true,
-      });
-      const editorAxe = await new AxeBuilder({ page })
+      const axe = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();
-      expect(editorAxe.violations).toEqual([]);
-      await context.setOffline(false);
+      expect(axe.violations).toEqual([]);
+      expect(
+        (await workspace(page)).configuration.data.expense.categories,
+      ).toEqual(before);
     });
 
-test("custom parents retain IDs through rename/archive/restore and unused child deletion confirms", async ({
+test("retained custom parent IDs and child history survive payment method setup", async ({
   page,
 }) => {
   await enter(page);
   await enable(page);
-  await page.getByRole("button", { name: "Add category", exact: true }).click();
-  await page.getByLabel("Option name", { exact: true }).fill("Education");
-  await page.getByRole("button", { name: "Add option", exact: true }).click();
+  await addChild(page);
+  const before = (await workspace(page)).configuration.data.expense.categories;
+  await page
+    .getByRole("button", { name: "Review 21-method setup", exact: true })
+    .click();
+  await page.getByRole("button", { name: /^Add \d+ missing methods$/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const parentId = (
-    await workspace(page)
-  ).configuration.data.expense.categories.find(
-    (p: { name: string }) => p.name === "Education",
-  ).id;
-  await addChild(page, "Books", "Education");
-  await page
-    .getByRole("button", { name: "Delete subcategory Books", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  expect(
-    (await workspace(page)).configuration.data.expense.categories.find(
-      (p: { id: string }) => p.id === parentId,
-    ).subcategories,
-  ).toHaveLength(1);
-  await page
-    .getByRole("button", { name: "Delete subcategory Books", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Delete subcategory", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Rename Education", exact: true })
-    .click();
-  await page.getByLabel("Option name", { exact: true }).fill("Learning");
-  await page.getByRole("button", { name: "Save name", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Archive Learning", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Archive option", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page
-    .getByRole("checkbox", { name: "Show archived options", exact: true })
-    .check();
-  await page
-    .getByRole("button", { name: "Restore Learning", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Archive Learning", exact: true }),
-  ).toBeEnabled();
-  const parent = (
-    await workspace(page)
-  ).configuration.data.expense.categories.find(
-    (p: { id: string }) => p.id === parentId,
+  expect((await workspace(page)).configuration.data.expense.categories).toEqual(
+    before,
   );
-  expect(parent.name).toBe("Learning");
-  expect(parent.previousNames).toContain("Education");
-  expect(parent.subcategories).toEqual([]);
 });
 test("v2 spending feeds overall budgets and leaves manual wealth independent", async ({
   page,
@@ -533,7 +374,7 @@ test("v2 spending feeds overall budgets and leaves manual wealth independent", a
   ).toBeVisible();
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe(before);
 });
-test("new demo clients without Web Locks expose read-only editing and recovery", async ({
+test("new clients without Web Locks keep payment editing read-only", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -544,20 +385,11 @@ test("new demo clients without Web Locks expose read-only editing and recovery",
   );
   await enter(page);
   await expect(
-    page.getByText(/Editing is read-only in this browser/),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: "Preview subcategory upgrade",
-      exact: true,
-    }),
+    page.getByRole("button", { name: "Add payment method", exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByRole("button", { name: "Add category", exact: true }),
+    page.getByRole("button", { name: "Review 21-method setup", exact: true }),
   ).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Export recovery copies", exact: true }),
-  ).toBeEnabled();
 });
 
 test("unmapped legacy edits keep null IDs until the parent is selected explicitly", async ({
@@ -581,21 +413,20 @@ test("unmapped legacy edits keep null IDs until the parent is selected explicitl
     ),
   );
   await enter(page);
-  await page
-    .getByRole("button", { name: "Preview subcategory upgrade", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText("1 unmapped expenses");
-  await page.getByRole("checkbox", { name: /I closed old tabs/ }).check();
-  await page
-    .getByRole("button", { name: "Enable subcategories", exact: true })
-    .click();
-  await expect(
-    page.getByText("Optional subcategories are enabled", { exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Add category", exact: true }).click();
-  await page.getByLabel("Option name", { exact: true }).fill("Legacy food");
-  await page.getByRole("button", { name: "Add option", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await enable(page);
+  expect((await workspace(page)).transactions[0].categoryId).toBeNull();
+  await mutateTaxonomyFixture(page, (workspace) => ({
+    ...workspace,
+    configuration: {
+      contractVersion: 2,
+      data: changeAccountParent(workspace.configuration.data, {
+        type: "expense",
+        kind: "categories",
+        action: "add",
+        name: "Legacy food",
+      }),
+    },
+  }));
   await editCreated(page);
   await expect(
     page.getByRole("combobox", { name: "Subcategory (optional)", exact: true }),

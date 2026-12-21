@@ -11,6 +11,7 @@ import { Check, ChevronDown, Search } from "lucide-react";
 type Option = { name: string; value?: string; historical?: boolean };
 const optionValue = (option: Option) => option.value ?? option.name;
 type Props = {
+  inputId?: string;
   label: string;
   name: string;
   value: string;
@@ -26,6 +27,7 @@ type Props = {
 export const SearchableSelect = forwardRef<HTMLInputElement, Props>(
   function SearchableSelect(
     {
+      inputId,
       label,
       name,
       value,
@@ -41,7 +43,8 @@ export const SearchableSelect = forwardRef<HTMLInputElement, Props>(
   ) {
     const displayed =
       options.find((o) => optionValue(o) === value)?.name ?? value;
-    const id = useId(),
+    const generatedId = useId();
+    const id = inputId ?? generatedId,
       listId = `${id}-options`;
     const root = useRef<HTMLDivElement>(null),
       input = useRef<HTMLInputElement | null>(null);
@@ -78,39 +81,40 @@ export const SearchableSelect = forwardRef<HTMLInputElement, Props>(
     }
     useEffect(() => {
       if (!expanded) return;
-      const outside = (event: PointerEvent) => {
+      const outside = (event: MouseEvent) => {
         if (
           event.target instanceof Node &&
           !root.current?.contains(event.target)
         )
           close();
       };
-      document.addEventListener("pointerdown", outside);
-      return () => document.removeEventListener("pointerdown", outside);
+      document.addEventListener("click", outside);
+      return () => document.removeEventListener("click", outside);
     }, [expanded]);
     useLayoutEffect(() => {
       if (!expanded) return;
-      const position = () => {
-        const rect = root.current?.getBoundingClientRect();
-        if (!rect) return;
-        const viewport = window.visualViewport;
-        const top = viewport?.offsetTop || 0,
-          bottom = top + (viewport?.height || innerHeight);
-        const below = bottom - rect.bottom - 12,
-          above = rect.top - top - 12;
-        const up = below < 220 && above > below;
+      const position = () =>
         setPlacement({
-          up,
-          height: Math.max(72, Math.min(240, (up ? above : below) - 56)),
+          up: false,
+          height: Math.max(
+            72,
+            Math.min(
+              240,
+              ((window.visualViewport?.height || innerHeight) - 200) / 2,
+            ),
+          ),
         });
-      };
       position();
-      window.addEventListener("resize", position);
-      window.addEventListener("scroll", position, true);
+      const frame = requestAnimationFrame(() =>
+        root.current
+          ?.querySelector(".search-select-popup")
+          ?.scrollIntoView({ block: "nearest" }),
+      );
       window.visualViewport?.addEventListener("resize", position);
+      window.addEventListener("resize", position);
       return () => {
+        cancelAnimationFrame(frame);
         window.removeEventListener("resize", position);
-        window.removeEventListener("scroll", position, true);
         window.visualViewport?.removeEventListener("resize", position);
       };
     }, [expanded]);
@@ -128,7 +132,6 @@ export const SearchableSelect = forwardRef<HTMLInputElement, Props>(
           if (
             !event.currentTarget.contains(event.relatedTarget as Node | null)
           ) {
-            close();
             onBlur();
           }
         }}

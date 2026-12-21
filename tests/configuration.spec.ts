@@ -1,119 +1,101 @@
-import { test, expect, type Locator } from "@playwright/test";
-async function selectOption(scope: Locator, label: string, name: string) {
-  await scope.getByRole("combobox", { name: label, exact: true }).fill(name);
-  await scope.getByRole("option", { name, exact: true }).click();
-}
-const enter = async (page: import("@playwright/test").Page) => {
+// Payment section regression coverage; the complete hub exposes Categories separately.
+import { test, expect, type Page } from "@playwright/test";
+async function enter(page: Page) {
   await page.goto("/login");
   await page
     .getByRole("button", { name: "Explore the demo", exact: true })
     .click();
+  if ((page.viewportSize()?.width ?? 1440) < 701)
+    await page
+      .getByRole("button", { name: "Open navigation", exact: true })
+      .click();
   await page
     .getByRole("button", { name: "Configuration", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "A little setup. A better fit." }),
+    page.getByRole("heading", { name: "Payment Methods List", exact: true }),
   ).toBeVisible();
-};
-const option = (page: import("@playwright/test").Page, name: string) =>
-  page
-    .locator(".config-option")
-    .filter({ has: page.getByText(name, { exact: true }) });
-async function add(
-  page: import("@playwright/test").Page,
-  kind: "category" | "payment method",
-  name: string,
-) {
-  await page.getByRole("button", { name: `Add ${kind}`, exact: true }).click();
-  await page.getByLabel("Option name").fill(name);
-  await page.getByRole("button", { name: "Add option", exact: true }).click();
-  await expect(
-    page.locator('[role="dialog"], [data-transaction-screen]'),
-  ).toHaveCount(0);
 }
-test("custom expense lists feed entry forms, type switching and persist on reload", async ({
+async function add(page: Page, name: string) {
+  await page
+    .getByRole("button", { name: "Add payment method", exact: true })
+    .click();
+  await page.getByLabel("Payment method name", { exact: true }).fill(name);
+  await page.getByRole("button", { name: "Add method", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+test("custom expense methods persist, feed forms and remain type scoped", async ({
   page,
 }) => {
   await enter(page);
-  await add(page, "category", "Education");
-  await add(page, "payment method", "Digital wallet");
-  await page.getByRole("button", { name: "Add category", exact: true }).click();
-  await page.getByLabel("Option name").fill(" education ");
-  await page.getByRole("button", { name: "Add option", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("already used");
+  await add(page, "Custom wallet");
+  await page
+    .getByRole("button", { name: "Add payment method", exact: true })
+    .click();
+  await page.getByLabel("Payment method name").fill(" custom WALLET ");
+  await page.getByRole("button", { name: "Add method", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "already used",
+  );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Income", exact: true }).click();
-  await expect(option(page, "Education")).toHaveCount(0);
+  await expect(page.locator('[data-config-name="Custom wallet"]')).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Overview", exact: true }).click();
   await page
     .getByRole("button", { name: "Add transaction", exact: true })
     .click();
-  const dialog = page.locator('[role="dialog"], [data-transaction-screen]');
-  await selectOption(dialog, "Category", "Education");
-  await selectOption(dialog, "Payment method", "Digital wallet");
-  await dialog.getByRole("button", { name: "Income", exact: true }).click();
-  await dialog.getByLabel("Category", { exact: true }).fill("Education");
+  await page
+    .getByRole("combobox", { name: "Payment method", exact: true })
+    .fill("Custom wallet");
   await expect(
-    dialog.getByRole("option", { name: "Education", exact: true }),
-  ).toHaveCount(0);
+    page.getByRole("option", { name: "Custom wallet", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(
-    dialog.getByLabel("Payment method", { exact: true }),
-  ).toHaveValue("UPI");
-  await dialog.getByRole("button", { name: "Expense", exact: true }).click();
-  await dialog
-    .getByLabel("Description", { exact: true })
-    .fill("Evening course");
-  await dialog.getByLabel("Amount (INR)", { exact: true }).fill("450.25");
-  await dialog.getByLabel("Date", { exact: true }).fill("2026-12-07");
-  await selectOption(dialog, "Category", "Education");
-  await selectOption(dialog, "Payment method", "Digital wallet");
-  await dialog
-    .getByRole("button", { name: "Add transaction", exact: true })
-    .click();
-  await page.getByLabel("Search transactions").fill("Evening course");
-  await expect(page.locator(".transaction-card tbody")).toContainText(
-    "Digital wallet",
-  );
+  await page.keyboard.press("Escape");
   await page.reload();
   await page
     .getByRole("button", { name: "Configuration", exact: true })
     .click();
-  await expect(option(page, "Education")).toBeVisible();
-  await expect(option(page, "Digital wallet")).toBeVisible();
+  await expect(
+    page.locator('[data-config-name="Custom wallet"]'),
+  ).toBeVisible();
 });
-test("renaming and archiving preserve historical transaction labels and edits", async ({
+test("editing/archiving used methods preserves recorded transaction labels", async ({
   page,
 }) => {
   await enter(page);
   await page
-    .getByRole("button", { name: "Rename Shopping", exact: true })
+    .getByRole("button", { name: "Edit payment method Card", exact: true })
     .click();
-  await page.getByLabel("Option name").fill("Home purchases");
-  await page.getByRole("button", { name: "Save name", exact: true }).click();
-  await expect(option(page, "Home purchases")).toContainText(
-    "2 recorded transactions",
-  );
+  await page.getByLabel("Payment method name").fill("My card");
+  await page
+    .getByRole("button", { name: "Save method name", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Delete Home purchases", exact: true }),
+    page.getByRole("button", {
+      name: "Delete payment method My card",
+      exact: true,
+    }),
   ).toBeDisabled();
   await page
-    .getByRole("button", { name: "Archive Home purchases", exact: true })
+    .getByRole("button", {
+      name: "Archive payment method My card",
+      exact: true,
+    })
     .click();
   await page
-    .getByRole("button", { name: "Archive option", exact: true })
+    .getByRole("button", { name: "Archive method", exact: true })
     .click();
-  await expect(option(page, "Home purchases")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Show archived options" }).check();
-  await expect(option(page, "Home purchases")).toContainText("Archived");
-  await page.getByRole("button", { name: "Rename Card", exact: true }).click();
-  await page.getByLabel("Option name").fill("Credit card");
-  await page.getByRole("button", { name: "Save name", exact: true }).click();
+  await expect(page.locator('[data-config-name="My card"]')).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Show archived methods" }).check();
+  await expect(page.locator('[data-config-name="My card"]')).toContainText(
+    "Archived",
+  );
   await page.getByRole("button", { name: "Transactions", exact: true }).click();
   await page.getByLabel("Search transactions").fill("Amazon");
-  await expect(page.locator(".transaction-card tbody")).toContainText(
-    "Shopping",
-  );
   await expect(page.locator(".transaction-card tbody")).toContainText("Card");
   await page
     .getByRole("button", { name: "Actions for Amazon", exact: true })
@@ -121,100 +103,69 @@ test("renaming and archiving preserve historical transaction labels and edits", 
   await page
     .getByRole("button", { name: "Edit transaction", exact: true })
     .click();
-  const dialog = page.locator('[role="dialog"], [data-transaction-screen]');
-  await expect(dialog.getByLabel("Category", { exact: true })).toHaveValue(
-    "Shopping",
-  );
   await expect(
-    dialog.getByLabel("Payment method", { exact: true }),
+    page.getByRole("combobox", { name: "Payment method", exact: true }),
   ).toHaveValue("Card");
-  await dialog.getByLabel("Category", { exact: true }).click();
-  await expect(
-    dialog.getByRole("option", {
-      name: "Shopping (recorded label)",
-      exact: true,
-    }),
-  ).toHaveCount(1);
-  await page.keyboard.press("Escape");
-  await dialog.getByLabel("Amount (INR)", { exact: true }).fill("2499.50");
-  await dialog
-    .getByRole("button", { name: "Save changes", exact: true })
-    .click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.locator(".transaction-card tbody")).toContainText(
-    "Shopping",
-  );
-  await page
-    .getByRole("button", { name: "Configuration", exact: true })
-    .click();
-  await page.getByRole("checkbox", { name: "Show archived options" }).check();
-  await page
-    .getByRole("button", { name: "Restore Home purchases", exact: true })
-    .click();
-  await expect(option(page, "Home purchases")).toContainText("Active");
+  await page.getByLabel("Amount (INR)", { exact: true }).fill("2499.50");
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.locator("[data-transaction-screen]")).toHaveCount(0);
 });
-test("income payment methods can be added, renamed and deleted independently", async ({
+test("income method edit/delete confirms and remains independent", async ({
   page,
 }) => {
   await enter(page);
   await page.getByRole("button", { name: "Income", exact: true }).click();
-  await add(page, "payment method", "Cheque");
+  await add(page, "Cheque");
   await page
-    .getByRole("button", { name: "Rename Cheque", exact: true })
+    .getByRole("button", { name: "Edit payment method Cheque", exact: true })
     .click();
-  await page.getByLabel("Option name").fill("Bank cheque");
-  await page.getByRole("button", { name: "Save name", exact: true }).click();
+  await page.getByLabel("Payment method name").fill("My cheque");
+  await page
+    .getByRole("button", { name: "Save method name", exact: true })
+    .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.reload();
   await page
-    .getByRole("button", { name: "Configuration", exact: true })
+    .getByRole("button", {
+      name: "Delete payment method My cheque",
+      exact: true,
+    })
     .click();
-  await page.getByRole("button", { name: "Income", exact: true }).click();
-  await expect(option(page, "Bank cheque")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.locator('[data-config-name="My cheque"]')).toBeVisible();
   await page
-    .getByRole("button", { name: "Delete Bank cheque", exact: true })
+    .getByRole("button", {
+      name: "Delete payment method My cheque",
+      exact: true,
+    })
     .click();
   await page
-    .getByRole("button", { name: "Delete option", exact: true })
+    .getByRole("button", { name: "Delete method", exact: true })
     .click();
-  await expect(option(page, "Bank cheque")).toHaveCount(0);
+  await expect(page.locator('[data-config-name="My cheque"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Expense", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Rename Card", exact: true }),
+    page.getByRole("button", { name: "Edit payment method Card", exact: true }),
   ).toBeVisible();
 });
-test("configuration is responsive on mobile", async ({ page }) => {
+test("payment section is responsive and keeps category controls separate", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/login");
-  await page
-    .getByRole("button", { name: "Explore the demo", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Open navigation", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Configuration", exact: true })
-    .click();
+  await enter(page);
   await expect(
-    page.getByRole("heading", { name: "A little setup. A better fit." }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Add category", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText("Browse Indian category master", { exact: true }),
+  ).toHaveCount(0);
+  await add(page, "A custom long payment method name");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await add(page, "category", "Courses & professional development");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.screenshot({
-    path: "screenshots/configuration-mobile.png",
-    fullPage: true,
-  });
 });
-test("malformed saved configuration is not silently replaced", async ({
+test("malformed configuration is never replaced by the payment preset", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -222,7 +173,10 @@ test("malformed saved configuration is not silently replaced", async ({
   );
   await enter(page);
   await expect(
-    page.getByRole("button", { name: "Add category", exact: true }),
+    page.getByRole("button", { name: "Add payment method", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Review 21-method setup", exact: true }),
   ).toBeDisabled();
   expect(
     await page.evaluate(() =>

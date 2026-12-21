@@ -1,0 +1,6 @@
+# Plan
+
+1. Reduce shared Configuration section model to Payment methods/Categories; remove appearance/About/data slots and five-section copy, retaining all guarded configuration props.
+2. Add lazy shared Settings workspace with Appearance/App & data/About navigation. Demo Settings reuses its existing data/profile/install/recovery/reset cards as the data slot; keep an Open app configuration shortcut for current phone navigation. Account gets explicit Settings destination, independent of successful finance-data loading, with account-only identity/install boundaries; remove duplicate header disclosures and the old data slot from account configuration.
+3. Update tests to assert exact2/3section ownership and working screen transitions without finance writes. Move current theme/version/install/recovery assertions to Settings; retain category/payment/upgrade/error tests. Check phone account navigation wraps safely with the Settings destination.
+4. Run focused Chromium, configured WebKit, account HTTP fixtures, build/type/release/schema/docs/scoped-format and original performance limits serially. Record exact results and unrun broader/hosted gates; patch release once, keep preview on3000. No data/domain/schema/API changes or remote/archive operations.

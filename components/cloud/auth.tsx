@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
+import { PwaControl } from "@/components/pwa-provider";
 import { Button } from "@/components/ui/button";
 import { authInput } from "@/lib/backend/schema";
 export default function CloudAuth({
@@ -74,6 +75,7 @@ export default function CloudAuth({
       <div className="cloud-gate-header">
         <Brand />
         <ThemeMenu />
+        <PwaControl />
       </div>
       <section className="card cloud-auth-card">
         <span className="eyebrow">SUPABASE ACCOUNT · ONLINE ONLY</span>

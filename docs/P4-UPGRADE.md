@@ -1,5 +1,7 @@
 # Demo taxonomy v2: compatibility and recovery
 
+> **Current UI (v0.16.1):** Configuration contains Payment methods and Categories (including optional-subcategory management/reviewed compatibility upgrade). Appearance, App & data and About are on **Settings**. Browser-local recovery/sample reset are demo-only under **Settings → App & data**; no automatic migration or account backup is implied. See the [current requirements](specs/006-settings-configuration-split/spec.md).
+
 > Paths in inline code and shell commands are relative to the project root unless stated otherwise.
 
 This describes the browser-local subcategory implementation. **Account payloads, account validation and `supabase/schema.sql` remain on their existing contracts.** Account taxonomy/schema integration belongs to P7. See `docs/IMPLEMENTATION-TRACKER.md` for phase status and evidence.
@@ -7,7 +9,7 @@ This describes the browser-local subcategory implementation. **Account payloads,
 ## Enable deliberately
 
 1. Export any records you need and close older raas paisa tabs; finish unsaved forms.
-2. Open **Configuration → Preview subcategory upgrade**. The preview shows transaction and unmapped-expense counts. Cancel writes nothing.
+2. Open **Configuration → Categories → Preview subcategory upgrade**. The preview shows transaction and unmapped-expense counts. Cancel writes nothing.
 3. Read the acknowledgement and choose **Enable subcategories**. There are no automatic starter children.
 4. Expand an expense parent's **Subcategories** disclosure. Add, rename, archive and restore children; unused-only permanent deletion confirms separately. Parent archive makes children unavailable without altering their individual archive flags.
 

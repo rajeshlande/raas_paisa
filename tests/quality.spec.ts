@@ -47,7 +47,7 @@ for (const width of [390, 1440]) {
           .click();
         await page
           .getByRole("button", {
-            name: "Manage categories & payment methods",
+            name: "Open app configuration",
             exact: true,
           })
           .click();
@@ -94,7 +94,7 @@ test("command launcher supports fuzzy search, keyboard selection and focus resto
   ).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("heading", { name: "A little setup. A better fit." }),
+    page.getByRole("heading", { name: "Configure your workspace." }),
   ).toBeVisible();
   await expect(trigger).toBeFocused();
   await trigger.click();
@@ -287,6 +287,11 @@ test("inline field errors are connected, focused and preserve input", async ({
   await dialog.getByLabel("Description", { exact: true }).fill("x");
   await dialog
     .getByRole("button", { name: "Add transaction", exact: true })
+    .click();
+  await expect(dialog.locator(".validation-summary")).toBeFocused();
+  await dialog
+    .locator(".validation-summary")
+    .getByRole("link", { name: /^Description:/ })
     .click();
   await expect(dialog.getByLabel("Description", { exact: true })).toBeFocused();
   await expect(

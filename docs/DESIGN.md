@@ -19,7 +19,7 @@ An operating workspace, not a promotional landing page. Quiet, light, trustworth
 - App navigation marks current section; skip link bypasses navigation. Mobile off-canvas navigation is a true focus-trapped Radix modal; desktop sidebar remains non-modal and can collapse to a 72px icon rail. Its local display preference never changes phone navigation. Collapsed controls retain accessible names and native title hints. Existing Radix primitives retained as the tested focus/dismissal implementation instead of adding a second custom/native dialog system.
 - Transactions: bounded pages of 25; search/category/type are AND filters, applied chips always visible. CSV exports all matches, not just this page. Five entries on overview; the heading identifies the recent-date view or the chosen sorted view.
 - Empty month: add-entry CTA. Empty filtered result: clear-filters CTA. Broken storage: nondestructive retry and explicit reset only. Delayed skeletons distinguish loading from empty.
-- Validation begins on touched fields and always runs on submit. Error descriptions are associated; first invalid input receives focus. Explicit saving, retained inputs after failure, persistent dismissible error notifications.
+- Transaction validation leaves untouched empty fields quiet until submit, while entered invalid values validate on blur. Failed submits focus a linked error summary; its links focus the associated inputs. Auth and other existing form-specific validation remain unchanged. Explicit saving and retained inputs after failure remain required.
 - Toasts: desktop bottom-right; phone top-center below header; up to three visible, success five seconds, errors persist. Never cover bottom tabs.
 - Reduced-motion disables animation and smooth scrolling; no content is removed.
 
@@ -40,3 +40,11 @@ Do not add dark mode, onboarding questionnaires, referral rewards, cookie walls,
 ## Separate account context
 
 The optional online account area has its own server-validated identity and online-only data client. It reuses transaction lists, forms, details and configuration presentation with explicit storage copy and usage providers, not a boolean-heavy fake/real switch. The standalone `transaction-editor.tsx` is shared; demo behavior and storage keys are preserved. Never render demo entries as a fallback when account authorization, configuration or network requests fail. Cloud opening balance is zero, not the illustrative demo balance. Account data is not eligible for the public PWA shell cache.
+
+## Incremental CSS ownership (feature007)
+
+- `app/design-tokens.css` owns shared type roles, spacing, action-hit size and input-radius foundations. Semantic theme/color values stay in `app/globals.css`; do not introduce a competing palette.
+- `app/globals.css` retains base controls and existing desktop/responsive rules. `app/mobile-first.css` owns phone composition and mobile input/touch foundations. `app/ledger-system.css` owns ledger/chart presentation and the targeted audit readability/validation/disclosure refinements. Feature-local Configuration, budget and wealth styles remain beside their components.
+- This release migrates touched input radii, action sizes, form labels, summary links and chart roles incrementally. It does not consolidate all legacy overrides or establish a universal minimum text size. Future edits should use the shared roles rather than adding smaller one-off phone values.
+- Native disclosure compacts mobile Overview insights without removing chart/data-table access; desktop opens expanded. Allowlisted hash paths carry UI identifiers, never financial input. Account Net worth is the same manual capability as the demo; API/internal `wealth` names remain unchanged.
+- PWA update safety marks only financial write forms, transiently in the DOM. Read-only date/report filters are not protected financial drafts. An edited write form defers activation/reload until Save/Cancel removes it; failed saves retain protection. This does not persist or recover drafts after unrelated browser closes.

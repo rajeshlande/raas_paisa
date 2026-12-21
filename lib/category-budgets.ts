@@ -43,7 +43,7 @@ export function previewBudgetUpgrade() {
   const m = assertDemoCompatibility();
   if (!m)
     throw new Error(
-      "Enable optional subcategories in Configuration first, so category identities are stable.",
+      "Enable optional subcategories in Configuration → Categories first. Category identities cannot be invented.",
     );
   if (m.activeBudgetFormat !== 1)
     throw new Error("Category budgets are already enabled or need recovery.");

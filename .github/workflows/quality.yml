@@ -31,6 +31,8 @@ jobs:
       - run: npm run test:deployment
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run test:build-safety
+      - run: npm run test:pwa-build
       - name: Run production quality checks
         run: |
           npm start -- --port 3000 > /tmp/raas-paisa.log 2>&1 &
@@ -73,13 +75,55 @@ jobs:
       - run: npm run test:docs
       - run: npm run check:deployment
       - run: npm run build:cloudflare -- --env staging
+      - run: npm run test:build-safety
+      - run: npm run test:pwa-build
       - name: Bundle Worker locally without uploading
         run: npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
       - run: npm run test:worker
+      - run: npm run test:worker:account
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: worker-smoke-report
           retention-days: 14
           if-no-files-found: warn
-          path: reports/cloudflare-smoke.json
+          path: |
+            reports/cloudflare-smoke.json
+            reports/p8-remediation/worker-account.json
+
+  mobile-webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run release:verify
+      - run: npm run build
+      - run: npm run test:build-safety
+      - run: npm run test:pwa-build
+      - name: Run WebKit mobile and PWA browser checks
+        run: |
+          npm start -- --port 3000 > /tmp/raas-paisa-webkit.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:3000/login > /dev/null; then break; fi
+            sleep 1
+          done
+          npm run test:mobile:webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-webkit-evidence
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            screenshots/
+            test-results/

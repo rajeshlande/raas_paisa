@@ -8,6 +8,8 @@
 
 > Historical v0.12.1 handoff: the local-stack/type-generation absence described below was subsequently narrowed by [P8-LOCAL-STACK.md](P8-LOCAL-STACK.md) at v0.12.2. Earlier counts and boundaries are retained as historical evidence; consult the tracker for current status.
 
+> Current follow-up: [P8 readiness review](P8-READINESS-REVIEW.md) records the supported-runtime/local Worker checks and open dependency/middleware findings from the later review. The historical environment limitations and counts below are not relabelled as fresh results.
+
 ## Delivered in this request
 
 - Five new integrated embedded-PostgreSQL acceptance cases in `tests/p8-integration-database.spec.ts` cross transaction, taxonomy, budget and wealth boundaries. No application finance logic, API contract, storage format or SQL payload changes.
@@ -54,7 +56,7 @@ Further contracts: [P1-DESIGN.md](P1-DESIGN.md), [P4-UPGRADE.md](P4-UPGRADE.md),
 
 ### Browser-local demo
 
-1. Before an opt-in format upgrade, finish drafts, close old tabs and privately export **Configuration → Export recovery copies** outside the browser. Ordinary transaction CSV is not a full backup of configuration, budgets or wealth.
+1. Before an opt-in format upgrade, finish drafts, close old tabs and privately export **Settings → App & data → Export recovery copies** outside the browser. Ordinary transaction CSV is not a full backup of configuration, budgets or wealth.
 2. Failed pre-pointer writes leave the source active. Resume only the reviewed exact candidate; preserve mismatched/corrupt candidates and both branches for review. Never reset to defaults to hide a parse/storage failure.
 3. **After v2 writes, do not delete/revert the manifest or reactivate stale v1 bytes.** Retained sources cannot represent later changes. Old-tab forks require reviewed reconciliation/conversion, not overwriting either branch.
 4. Recovery exports contain plain-text financial data. They are not encrypted, a tested automatic restore/import flow, or protection against browser eviction before export. Local browser data is neither a secure account nor a durable managed backup.

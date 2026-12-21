@@ -51,7 +51,7 @@ function useNavigation(busy: boolean) {
     session.current = crypto.randomUUID();
     token.current = crypto.randomUUID();
     views.current.set(token.current, { type: "overview" });
-    const original = location.pathname + location.search;
+    const original = location.pathname + location.search + "#account/wealth";
     history.replaceState(
       {
         ...history.state,
@@ -86,7 +86,9 @@ function useNavigation(busy: boolean) {
         history.replaceState(
           { ...history.state, accountWealth: null },
           "",
-          original,
+          /^#account-wealth(?:\/|$)/.test(location.hash)
+            ? original
+            : location.href,
         );
     };
   }, []);

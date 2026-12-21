@@ -1,6 +1,6 @@
 {
   "name": "raas_paisa",
-  "version": "0.12.6",
+  "version": "0.17.3",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
@@ -32,7 +32,11 @@
     "test:deployment": "node --test tools/tests/deployment.test.mjs",
     "test:worker": "node tools/test-worker.mjs",
     "check:docs": "node tools/check-docs.mjs",
-    "test:docs": "node --test tools/tests/docs.test.mjs"
+    "test:docs": "node --test tools/tests/docs.test.mjs",
+    "test:mobile:webkit": "playwright test --config playwright.mobile.config.ts",
+    "test:build-safety": "node --test tools/tests/build-safety.test.mjs",
+    "test:worker:account": "node tools/test-worker-account.mjs",
+    "test:pwa-build": "node --test tools/tests/pwa-build.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
@@ -73,5 +77,10 @@
   },
   "engines": {
     "node": ">=22.19.0 <23"
+  },
+  "overrides": {
+    "@node-minify/terser": {
+      "terser": "5.51.4"
+    }
   }
 }

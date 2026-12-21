@@ -1,0 +1,13 @@
+/* Canonical foundations; semantic theme colors remain in globals.css. */
+:root {
+  --type-body: 1rem;
+  --type-secondary: 0.875rem;
+  --type-meta: 0.75rem;
+  --control-hit: 44px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --radius-input: 7px;
+  --focus-width: 3px;
+}

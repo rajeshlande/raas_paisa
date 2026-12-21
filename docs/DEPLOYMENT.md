@@ -4,7 +4,7 @@
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](EVIDENCE.md) for preservation and regeneration.
 
-**Prepared for v0.12.3.** The owner selected **Workers**, not Pages, to preserve Next.js server-side authentication, route handlers and the separate demo/account architecture. This is repository preparation, not a deployment or production-readiness certificate. Current phase status and external gates remain in [IMPLEMENTATION-TRACKER.md](IMPLEMENTATION-TRACKER.md).
+**Repository preparation originated in v0.12.3.** Current local follow-up evidence is in [P8 readiness review](P8-READINESS-REVIEW.md); this does not imply remote CI or deployment. The owner selected **Workers**, not Pages, to preserve Next.js server-side authentication, route handlers and the separate demo/account architecture. This is repository preparation, not a deployment or production-readiness certificate. Current phase status and external gates remain in [IMPLEMENTATION-TRACKER.md](IMPLEMENTATION-TRACKER.md).
 
 ## What is prepared
 
@@ -15,34 +15,25 @@
 - `deploy:cloudflare`: refuses an implicit/unknown target or missing approval/credentials. Production additionally requires owner-reviewed release-gate approval. It builds without the deployment API token, then invokes OpenNext deployment for the selected target. **This command performs hosted writes when the owner deliberately enables/runs it later.** It was not run here.
 - Environment/key/dump/build ignores, empty `.env.example`/`.dev.vars.example`, a PR checklist, private security-reporting guidance and reviewable Dependabot update proposals. No license or Git author identity is invented.
 
-## 1. Create the repository — owner action
+## Local dependency/middleware remediation — 0.17.2
 
-Use the prepared source folder or the clean source ZIP accompanying this handoff. The ZIP excludes dependencies, generated builds, caches, env/secrets, dumps and source-control metadata; it retains canonical SQL, the historical SQL archive (not for application), tests and docs. Generated `reports/` and `screenshots/` evidence is excluded and preserved separately as described in [EVIDENCE.md](EVIDENCE.md). There is no root Git history, remote, commit or tag prepared for you.
+The known build-chain Terser advisory is resolved with a narrowly scoped minifier override; only Terser changed from5.46.0 to5.51.4. Full and production-only local audits report zero advisories at verification time. The OpenNext adapter was not downgraded. Run `npm run test:build-safety` **after building** to check both installed/locked resolution and the compiled Edge middleware manifest.
 
-1. Create an **empty private GitHub repository** initially, without auto-generated README/license files. Choose repository visibility and an appropriate license deliberately before making it public.
-2. Use your own Git identity. From the reviewed project directory:
+Account refresh uses default-Edge `middleware.ts`, avoiding the adapter's experimental Node Proxy path. The Next filename deprecation warning remains a documented maintenance tradeoff; application pages/APIs stay Node runtime. CI now runs the build-safety tests and both `test:worker` (unconfigured boundary) and `test:worker:account` (loopback synthetic Auth gateway). Neither is hosted Auth certification or deployment. Follow [external acceptance](P8-EXTERNAL-ACCEPTANCE.md) for the owner-approved gates still missing.
 
-```sh
-git init -b main
-# Configure your own user.name/user.email if needed; do not copy an invented identity.
-git status --short --ignored
-# Review .gitignore and file contents before staging, especially any local env files.
-git add .
-git diff --cached --stat
-git diff --cached --check
-# Inspect staged text for credentials/private data; do not rely solely on .gitignore.
-git commit -m "Prepare raas paisa for Workers and Supabase"
-# Add the actual HTTPS/SSH URL of the empty repository you created:
-git remote add origin YOUR_ACTUAL_REPOSITORY_URL
-git push -u origin main
-```
+## 1. Review the existing repository — owner action
 
-Replace `YOUR_ACTUAL_REPOSITORY_URL`; no repository/account identifier is supplied by this handoff. Never force-push over an existing repository. Generated `public/sw.js`/`offline.html` are intentionally untracked and recreated by every production build. Keep `package-lock.json` and use `npm ci`; do not regenerate dependencies casually during deployment.
+The owner previously reported pushing the project to **`rajeshlande/raas_paisa`**. This sandbox has no root Git metadata and did not inspect the remote repository or run its hosted workflows. Work from your existing reviewed checkout; **do not reinitialize it, create a replacement remote or force-push** based on this guide. Confirm the intended repository before any later owner-authorized push. No source ZIP accompanies this handoff; prior external ZIPs were removed at the user's request and must not be recreated automatically.
 
-3. Enable Actions, dependency alerts and private vulnerability reporting. Protect the default branch: require PR review and the quality jobs available after the first CI run; restrict bypasses. Review action version pins/dependency updates under your security policy. Dependabot does not auto-merge.
-4. Create GitHub **Environments** named exactly `staging` and `production`. Configure allowed deployment branches and required reviewers/prevent-self-review where the repository plan supports them. **The YAML cannot create these protections.** Do not assume typing `DEPLOY` replaces environment protection or security review.
+Before an authorized commit, inspect `git status --short --ignored`, `git diff --stat` and `git diff --check` in that existing checkout. Review staged content for credentials/private data; `.gitignore` alone is not a content audit. Generated `reports/` and `screenshots/` evidence is excluded from Git/source archives and preserved separately as described in [EVIDENCE.md](EVIDENCE.md). Build outputs, caches, environment files and dumps are excluded too. Generated `public/sw.js`/`offline.html` are recreated by the production build; keep the lockfile and use `npm ci` under the pinned Node version.
 
-GitHub connectivity was not used to create/push/configure a repository in this workspace. Remote CI has not run; local configuration checks are not a GitHub-hosted workflow execution.
+Review the following controls in the actual repository; local YAML/policy checks cannot prove they are enabled:
+
+1. Enable Actions, dependency alerts and private vulnerability reporting. Protect the default branch with required PR review and quality jobs; restrict bypasses. Review action version pins/dependency updates under your security policy. Dependabot does not auto-merge.
+2. Create or review GitHub **Environments** named exactly `staging` and `production`. Configure allowed deployment branches, required reviewers and prevent-self-review where the repository plan supports them. **The YAML cannot create these protections.** Typed `DEPLOY` confirmation does not replace environment protection or security review.
+3. Review remote CI results against the intended source commit before approving a deployment. No hosted workflow execution, branch protection or environment setting was inspected in this follow-up.
+
+No commit, tag, push or repository setting change was performed here.
 
 ## 2. Configure each environment — owner action, not performed here
 
@@ -111,7 +102,11 @@ npm run test:worker
 
 The default Chromium suite expects an unconfigured production Next server on port 3000; HTTP fixtures use separate local ports. Worker smoke is not a replacement for those checks. CI runs both job groups without provider credentials.
 
-**Known blocker:** OpenNext 1.21.0 warns that Next16 Node.js middleware support on Cloudflare is experimental and not officially maintained. This app’s server session-refresh proxy uses that path. Build/local unconfigured smoke success does not waive actual Worker Auth/runtime acceptance. Revisit the adapter/runtime strategy if the intended deployment fails; do not bypass session verification or silently convert this app to a static Pages export.
+Clean-checkout PWA builds require the maintained `pwa/offline.html` source. `tools/build-pwa.mjs` recreates both ignored outputs, `public/offline.html` and `public/sw.js`; never rely on an old local copy. `npm run test:pwa-build` uses clean temporary fixtures and runs in all three quality jobs. A missing precache resource makes worker installation fail, so `navigator.serviceWorker.ready` may never resolve. Check the worker registration/install error and every precache URL rather than increasing test timeouts or allowing incomplete offline caches.
+
+When investigating a supplied CI log, record its commit SHA and workflow commands. A 468-test run with the old taxonomy-upgrade helper does not match the current 589-test workspace. Local passing tests are not proof that the tested remote revision is fixed or that a new remote run succeeded.
+
+**Runtime acceptance still required:** local 0.17.2 replaced the experimental Node Proxy path with compiled default-Edge middleware. Next’s middleware-filename deprecation remains a documented compatibility tradeoff. Local Worker checks do not waive intended-environment Auth/runtime acceptance; do not bypass session verification or convert this app to a static Pages export.
 
 ## 4. Deploy later — explicit owner action
 

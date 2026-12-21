@@ -212,6 +212,8 @@ for (const width of [320, 390, 768, 1440])
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await start(page);
+    if (width <= 700)
+      await page.locator(".overview-insights > summary").click();
     await page.getByText("View cash flow data", { exact: true }).click();
     const chart = page.getByRole("table", {
       name: "Monthly cash flow in Indian rupees",
@@ -310,7 +312,7 @@ test("a saved collapsed desktop preference leaves mobile navigation fully labell
     .getByRole("button", { name: "Configuration", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "A little setup. A better fit." }),
+    page.getByRole("heading", { name: "Configure your workspace." }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -318,3 +320,32 @@ test("a saved collapsed desktop preference leaves mobile navigation fully labell
     ),
   ).toBe(true);
 });
+
+for (const width of [390, 1440]) {
+  test(`sidebar promotional card is removed while navigation remains usable at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await start(page);
+    if (width < 701)
+      await page
+        .getByRole("button", { name: "Open navigation", exact: true })
+        .click();
+    await expect(page.locator(".sidebar-tip")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Log your first step", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("A small habit.", { exact: false }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Configuration", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Configure your workspace.",
+        exact: true,
+      }),
+    ).toBeVisible();
+  });
+}

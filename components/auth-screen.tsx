@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import {
-  Sparkles,
   Leaf,
   ArrowLeft,
   ArrowRight,
@@ -23,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
+import { PwaControl } from "@/components/pwa-provider";
 import type { Viewer } from "@/lib/viewer";
 export default function Auth({
   mode,
@@ -98,7 +98,7 @@ export default function Auth({
       <section className="auth-story">
         <Brand />
         <span className="auth-eyebrow">
-          <span /> A LITTLE MORE FINANCIAL PEACE
+          <span /> Your everyday ledger
         </span>
         <div className="auth-story-heading">
           Know your money.
@@ -117,7 +117,7 @@ export default function Auth({
           <div className="illustration-orbit orbit-two" />
           <div className="illustration-card">
             <span className="mini-tag">
-              <span /> YOUR MONEY, IN FOCUS
+              <span /> Money, recorded
             </span>
             <div className="illustration-total">
               ₹1,24,500
@@ -168,8 +168,9 @@ export default function Auth({
         <div className="auth-top">
           <span>New beginnings, better habits.</span>
           <ThemeMenu />
+          <PwaControl />
           <span className="demo-label">
-            <span /> INTERACTIVE DEMO
+            <span /> Interactive demo
           </span>
         </div>
         <div className="auth-form-wrap">
@@ -219,7 +220,7 @@ export default function Auth({
                   ? "A little clarity starts with one simple step."
                   : mode === "forgot"
                     ? "It happens. Let’s get you back on track."
-                    : "A clearer picture of your money is waiting."}
+                    : "Track your everyday money. Try it with demo data."}
               </p>
               <form onSubmit={handleSubmit(submit)} noValidate>
                 {mode === "signup" && (
@@ -344,7 +345,7 @@ export default function Auth({
                       login({ name: "Aarav Shah", email: "aarav@example.com" })
                     }
                   >
-                    <Sparkles size={17} /> Explore the demo
+                    <Wallet size={17} /> Explore the demo
                   </Button>
                   <p className="auth-switch">
                     {mode === "signup"

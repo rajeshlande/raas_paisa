@@ -30,8 +30,10 @@ export default function TransactionEditor({
   onCloseAutoFocus,
   taxonomy = false,
   readOnly = false,
+  workspaceLabel = "Demo workspace",
   storageNotice = "Demo data stays in this browser. No bank account is connected.",
 }: {
+  workspaceLabel?: string;
   taxonomy?: boolean;
   readOnly?: boolean;
   storageNotice?: string;
@@ -124,9 +126,12 @@ export default function TransactionEditor({
     watch,
     setValue,
     reset,
-    formState: { errors },
+    getValues,
+    setFocus,
+    formState: { errors: rawErrors, isSubmitted },
   } = useForm<TransactionInput>({
     mode: "onTouched",
+    shouldFocusError: false,
     resolver: zodResolver(
       configuredTransactionSchema(configuration, transaction),
     ),
@@ -140,6 +145,31 @@ export default function TransactionEditor({
       note: "",
     },
   });
+  const errors = Object.fromEntries(
+    Object.entries(rawErrors).filter(
+      ([name]) =>
+        isSubmitted ||
+        String(getValues(name as keyof TransactionInput) ?? "").trim() !== "",
+    ),
+  ) as typeof rawErrors;
+  const errorSummary = useRef<HTMLDivElement>(null);
+  const previousConfiguration = useRef<Configuration | null>(null);
+  const [choicesNotice, setChoicesNotice] = useState("");
+  useEffect(() => {
+    if (!open) {
+      previousConfiguration.current = null;
+      setChoicesNotice("");
+      return;
+    }
+    if (
+      previousConfiguration.current &&
+      previousConfiguration.current !== configuration
+    )
+      setChoicesNotice(
+        "Saved choices updated. Your inputs are kept. A changed workspace may require reopening before saving.",
+      );
+    previousConfiguration.current = configuration;
+  }, [open, configuration]);
   const type = watch("type");
   const category = watch("category");
   const parent =
@@ -180,7 +210,7 @@ export default function TransactionEditor({
       historical: true,
     });
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) {
       setSubmitError("");
       setChildId(transaction?.subcategoryId ?? "");
@@ -249,27 +279,93 @@ export default function TransactionEditor({
           aria-label="Transaction entry"
         >
           <form
-            onSubmit={handleSubmit(async (v) => {
-              setSubmitError("");
-              try {
-                await onSave(
-                  taxonomy
-                    ? {
-                        ...v,
-                        categoryId: explicitParent,
-                        subcategoryId:
-                          type === "expense" ? childId || null : null,
-                      }
-                    : v,
-                );
-              } catch (error) {
-                setSubmitError(
-                  `Your entry couldn’t be saved. Your inputs are kept below. ${error instanceof Error ? error.message : "Check your connection or storage and try again."}`,
-                );
-              }
-            })}
+            data-protect-draft
+            onSubmit={handleSubmit(
+              async (v) => {
+                setSubmitError("");
+                try {
+                  await onSave(
+                    taxonomy
+                      ? {
+                          ...v,
+                          categoryId: explicitParent,
+                          subcategoryId:
+                            type === "expense" ? childId || null : null,
+                        }
+                      : v,
+                  );
+                } catch (error) {
+                  setSubmitError(
+                    `Your entry couldn’t be saved. Your inputs are kept below. ${error instanceof Error ? error.message : "Check your connection or storage and try again."}`,
+                  );
+                }
+              },
+              () => requestAnimationFrame(() => errorSummary.current?.focus()),
+            )}
             noValidate
           >
+            {isSubmitted && Object.keys(errors).length > 0 && (
+              <div
+                className="error-banner validation-summary"
+                role="alert"
+                ref={errorSummary}
+                tabIndex={-1}
+                aria-labelledby="entry-errors-heading"
+              >
+                <h2 id="entry-errors-heading">Check your entry</h2>
+                <ul>
+                  {Object.entries(errors)
+                    .filter(([name]) =>
+                      [
+                        "title",
+                        "amount",
+                        "date",
+                        "category",
+                        "method",
+                        "note",
+                      ].includes(name),
+                    )
+                    .map(([name, error]) => (
+                      <li key={name}>
+                        <a
+                          href={`#entry-${name}`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            setFocus(name as keyof TransactionInput);
+                          }}
+                        >
+                          {
+                            (
+                              {
+                                title: "Description",
+                                amount: "Amount",
+                                date: "Date",
+                                category: "Category",
+                                method: "Payment method",
+                                note: "Note",
+                              } as Record<string, string>
+                            )[name]
+                          }
+                          : {error?.message}
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+            <p className="choice-context">
+              {workspaceLabel} ·{" "}
+              {watch("type") === "income" ? "Income" : "Expense"} ·{" "}
+              {activeNames(configuration, watch("type"), "categories").length}{" "}
+              active categories ·{" "}
+              {activeNames(configuration, watch("type"), "methods").length}{" "}
+              active payment methods. Manage saved lists in Configuration.
+            </p>
+            {choicesNotice && (
+              <p role="status" className="choice-context">
+                {choicesNotice}
+              </p>
+            )}
             {readOnly && (
               <p className="error-banner" role="status">
                 This workspace is read-only until browser compatibility or
@@ -333,6 +429,7 @@ export default function TransactionEditor({
                 aria-describedby={
                   errors.title ? "entry-title-error" : undefined
                 }
+                id="entry-title"
                 {...register("title")}
               />
               {errors.title && (
@@ -355,6 +452,7 @@ export default function TransactionEditor({
                     aria-describedby={
                       errors.amount ? "entry-amount-error" : undefined
                     }
+                    id="entry-amount"
                     {...register("amount")}
                   />
                 </div>
@@ -376,6 +474,7 @@ export default function TransactionEditor({
                   aria-describedby={
                     errors.date ? "entry-date-error" : undefined
                   }
+                  id="entry-date"
                   {...register("date")}
                 />
                 {errors.date && (
@@ -392,6 +491,7 @@ export default function TransactionEditor({
                     <SearchableSelect
                       key={`${type}-category`}
                       {...field}
+                      inputId="entry-category"
                       label="Category"
                       onChange={(value) => {
                         if (value !== field.value) setChildId("");
@@ -463,6 +563,7 @@ export default function TransactionEditor({
                     <SearchableSelect
                       key={`${type}-method`}
                       {...field}
+                      inputId="entry-method"
                       label="Payment method"
                       options={editorOptions(
                         configuration,
@@ -492,6 +593,7 @@ export default function TransactionEditor({
                 maxLength={240}
                 placeholder="Anything you’d like to remember"
                 aria-describedby={errors.note ? "entry-note-error" : undefined}
+                id="entry-note"
                 {...register("note")}
               />
               {errors.note && (

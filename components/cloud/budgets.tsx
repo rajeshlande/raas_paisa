@@ -74,7 +74,7 @@ function useFormNavigation(onClose: () => void, busy: boolean) {
         history.replaceState(
           { ...history.state, accountBudgetForm: false },
           "",
-          previous,
+          location.hash === "#account-budgets/form" ? previous : location.href,
         );
       }
     };
@@ -536,6 +536,7 @@ function BudgetForm({
           : "Explicit save replaces this month’s limits together, never spending. Leave a category unselected for Not budgeted; zero is an explicit allocation."}
       </p>
       <form
+        data-protect-draft
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

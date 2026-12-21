@@ -1,0 +1,32 @@
+# Scoped convergence — Payment Methods-only Configuration
+
+2026-12-07 · Application **0.15.0** · Local production build and disposable fixtures only.
+
+## Delivered contract
+
+The user explicitly replaced the category/subcategory/catalogue Configuration UI with payment methods only, and selected reviewed setup rather than automatic/destructive replacement. The exact 21 labels are in `lib/payment-methods.ts`; no payment processing, lending, settlement, recurring mandate or Aadhaar functionality is inferred.
+
+Income/Expense lists remain independent. Review shows missing/current/archived/historically reserved names and retained capacity. Confirmation performs one guarded configuration save/PATCH. Existing/custom entries, IDs, active/archive states, reserved historical aliases, category/child data and recorded transaction labels remain intact. The 100-retained-entry limit is unchanged. A fingerprint of the reviewed method list rejects a changed legacy list; versioned workspaces/accounts retain their existing revision/lock boundaries. No writes occur on preview/cancel; validation/quota/conflict errors preserve review/draft without partial setup.
+
+The shared demo/account screen has search, type selection, custom add/edit/delete, archive/restore, usage/last-active safeguards and responsive labelled dialogs. Account v1/v2 use the existing online revision-checked configuration PATCH, not demo storage or an offline queue. Demo v1/v2 retain their formats. Category-budget workflows remain supported for pre-existing upgraded workspaces; legacy workspaces are not directed to removed upgrade controls. Existing raw browser-local recovery export is available under Settings → Demo data recovery, not payment Configuration. It does not automatically restore or merge data.
+
+## Verification evidence
+
+Lightweight logs stay in ignored `.cache/payment-methods/`; machine-readable evidence stays in ignored `reports/payment-methods/verification.json`. No new external archive/evidence copy is created.
+
+- Production build and TypeScript pass; final build log `build-final.log`. PWA worker `05ccfcc1aa5bf0ea` caches public shells/assets, not finance responses/data.
+- Initial focused Chromium: 39 passed / 10 failed. Fixed actual review-list keyboard focus, light-theme Cancel contrast and editor focus restoration; corrected fixture UUID/login-navigation race. Focused rerun: **49 passed** (`focused-corrected.log`).
+- First full-default run: **554 passed / 3 failed** (`full-default.log`). Failures were one ambiguous reporting-month selector and two retired category/recovery UI dependencies. Updated the exact selector and real-domain archive fixture; recovery export remains accessible in Settings. Post-fix payment/policy/app/category-budget regression: **43 passed** (`final-regression.log`), including new cross-tab stale-review checks.
+- Final complete default regression: **559 passed, 0 failed (13.2 minutes)** (`full-serial.log`, exit 0). Includes current UI/policy, taxonomy/category-budget/history/report/wealth regressions, versioning, schema files and disposable database checks.
+- Account HTTP/SSR fixture suite: **66 passed** (`account-serial.log`). Covers explicit one-PATCH payment setup with format 1 preserved, idempotent review, unchanged categories/Income, and format 2 guarded failed-save/retry preserving children/custom IDs/demo isolation. Earlier run was 64 passed / 2 obsolete online-copy expectations, corrected to current storage notice.
+- Mobile WebKit configured suite: **54 passed** (`webkit-serial.log`). Includes payment review/error/offline/no-lock/cross-tab coverage, responsive/theme/Axe, PWA and mobile navigation. Earlier WebKit run was 51 passed / 3 failures: transient dialog-entrance contrast snapshots and an offline form reset timing failure. Unmodified targeted rerun passed all 16 related checks. Contrast audit now waits for the dialog entrance animation to finish; no Axe rules/contrast checks are disabled. Final full WebKit suite passes.
+- A concurrent rerun of three suites exhausted this approximately 2 GB sandbox and was stopped; `full-final.log`, `account-final.log`, `webkit-final.log` are incomplete resource-contended attempts, not passing evidence. Serial account/WebKit runs above supersede them; the final default serial rerun also passes all 559 checks.
+- Release-tool 12, docs-tool 5, deployment-tool 10 and database-type-generator-tool 6 fixtures pass. Schema check, deployment metadata and release verification pass; no pending release notes. Actual-stack type parity/hosted acceptance is not inferred from generator fixtures. Application/tests/tools/root guides/feature docs and changed metadata pass Prettier; a global attempt reports original imported Spec Kit templates/commands/integration metadata. Those unrelated vendor files were not reformatted.
+- Original performance caps pass unchanged (`performance-final.log`): login JS **234733/245760 B**, dashboard JS **285354/286720 B**, CSS **23623/24576 B** gzip. Three-run synthetic mobile median LCP **949.4749 ms**, TBT **52 ms**, CLS **0**, performance **100**. This is localhost lab evidence, not field INP or physical-device verification.
+- Visually inspected account screenshots at 390/1440 px after reviewed setup; automated theme/responsive checks cover 320/390/768/1440 where applicable. Screenshot/report folders remain excluded from Git/source handoffs.
+
+## Unchanged boundaries / remaining gates
+
+Canonical SQL **1.3.0, revision 4**, SHA-256 `759936382e56a0784052833cf03cacacc78d841f259ab9fef09b8ccfbbbd9785`, unchanged. No schema/API/storage migration, new dependency, remote push, deployment, hosted SQL or ZIP was performed. Existing catalogue/taxonomy policies/history remain; their removed presentation is not secretly restored for tests. The old catalogue/category guides are explicitly marked historical and current README describes payment-only behavior.
+
+P8 remains **Blocked, 7 of 8** phases, for existing hosted/security/recovery/physical-device readiness gates. No fresh Workers adapter build/smoke or actual Supabase-stack type-parity run is claimed for this slice. Production build/local HTTP doubles/database emulation are not hosted certification. Future accounting/product work is not implemented by preset labels. `docs/IMPLEMENTATION-TRACKER.md` remains the sole phase/progress authority; these are scoped verification records, not a second phase tracker.

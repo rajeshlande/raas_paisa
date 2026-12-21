@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  paymentSetupPreview,
+  paymentMethodsFingerprint,
+} from "./payment-methods";
 import { CATEGORIES, transactionSchema, type Transaction } from "./data";
 
 export type TransactionType = "income" | "expense";
@@ -127,9 +131,16 @@ export function usageCount(
 export type ConfigChange = {
   type: TransactionType;
   kind: ConfigKind;
-  action: "add" | "rename" | "archive" | "restore" | "delete";
+  action:
+    | "add"
+    | "rename"
+    | "archive"
+    | "restore"
+    | "delete"
+    | "merge_payment_defaults";
   id?: string;
   name?: string;
+  expectedMethods?: string;
 };
 export function changeConfiguration(
   current: Configuration,
@@ -138,6 +149,30 @@ export function changeConfiguration(
 ): Configuration {
   const config = structuredClone(configurationSchema.parse(current));
   const entries = config[change.type][change.kind];
+  if (change.action === "merge_payment_defaults") {
+    if (change.kind !== "methods")
+      throw new Error("Payment setup can change payment methods only.");
+    if (
+      change.expectedMethods !== undefined &&
+      change.expectedMethods !== paymentMethodsFingerprint(entries)
+    )
+      throw new Error(
+        "Payment methods changed after review. Close the review and open it again before saving.",
+      );
+    const missing = paymentSetupPreview(entries).filter((item) => item.add);
+    if (entries.length + missing.length > 100)
+      throw new Error(
+        "Setup would exceed 100 retained payment methods. Nothing was added.",
+      );
+    for (const item of missing)
+      entries.push({
+        id: crypto.randomUUID(),
+        name: item.name,
+        active: true,
+        previousNames: [],
+      });
+    return configurationSchema.parse(config);
+  }
   const entry = entries.find((e) => e.id === change.id);
   if (change.action === "add" || change.action === "rename") {
     const parsed = nameSchema.safeParse(change.name);

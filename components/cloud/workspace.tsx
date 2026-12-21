@@ -2,18 +2,27 @@
 import dynamic from "next/dynamic";
 import { request } from "./request";
 import { useEffect, useRef, useState } from "react";
+import { useHashPanel } from "@/components/ui/use-hash-panel";
 import {
   getCoreRowModel,
   useReactTable,
   type SortingState,
   type PaginationState,
 } from "@tanstack/react-table";
-import { Plus, RefreshCw, LogOut, Cloud } from "lucide-react";
 import {
-  AppearanceSettings,
-  ThemeMenu,
-} from "@/components/appearance-settings";
+  Plus,
+  RefreshCw,
+  LogOut,
+  Cloud,
+  ArrowDownLeft,
+  SlidersHorizontal,
+  Wallet,
+  Sprout,
+  Settings2,
+} from "lucide-react";
+import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
+import { OfflineStatus, PwaControl, usePwa } from "@/components/pwa-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,18 +34,12 @@ import {
   TransactionList,
   transactionColumns,
 } from "@/components/transaction-list";
-import { AboutApp } from "@/components/about-app";
-import TransactionEditor from "@/components/transaction-editor";
+const TransactionEditor = dynamic(
+  () => import("@/components/transaction-editor"),
+  { ssr: false, loading: () => <p role="status">Opening transaction form…</p> },
+);
 import { TransactionDetails } from "@/components/transaction-details";
-import ConfigurationPanel from "@/components/configuration-panel";
 import { WorkspaceLoading } from "@/components/ui/feedback";
-import {
-  changeConfiguration,
-  type ConfigChange,
-  type ConfigEntry,
-  type TransactionType,
-  type ConfigKind,
-} from "@/lib/configuration";
 import { money, type Transaction, type TransactionInput } from "@/lib/data";
 import type {
   CloudConfiguration,
@@ -54,10 +57,16 @@ const AccountBudgets = dynamic(() => import("./budgets"), {
 const AccountTaxonomy = dynamic(() => import("./taxonomy"), {
   loading: () => <p role="status">Loading account category tools…</p>,
 });
+const AccountSettings = dynamic(() => import("./settings"), {
+  loading: () => <p role="status">Loading account settings…</p>,
+});
 export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
-  const [section, setSection] = useState<
-    "transactions" | "configuration" | "budgets" | "wealth"
-  >("transactions");
+  const { offline } = usePwa();
+  const [section, navigate] = useHashPanel(
+    "account",
+    ["transactions", "configuration", "budgets", "wealth", "settings"] as const,
+    "transactions",
+  );
   const [config, setConfig] = useState<CloudConfiguration | null>(null),
     [listing, setListing] = useState<CloudList>({ items: [], count: 0 }),
     [summary, setSummary] = useState<CloudSummary | null>(null);
@@ -66,6 +75,13 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [configurationLoading, setConfigurationLoading] = useState(true);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [readErrors, setReadErrors] = useState({
+    listing: "",
+    summary: "",
+    configuration: "",
+  });
   const [month, setMonth] = useState(() => {
     const parts = new Intl.DateTimeFormat("en", {
       year: "numeric",
@@ -122,6 +138,8 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
     if (!ready) return;
     const controller = new AbortController();
     setLoading(true);
+    setSummary(null);
+    setSummaryLoading(true);
     setError("");
     const sort = sorting[0];
     const params = new URLSearchParams({
@@ -135,31 +153,22 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
     });
     if (categoryId) params.set("categoryId", categoryId);
     if (categoryId && subcategoryId) params.set("subcategoryId", subcategoryId);
-    Promise.all([
-      request<CloudList>(
-        `/api/finance/transactions?${params}`,
-        "GET",
-        undefined,
-        controller.signal,
-      ),
-      request<CloudSummary>(
-        `/api/finance/summary?month=${month}`,
-        "GET",
-        undefined,
-        controller.signal,
-      ),
-      request<CloudConfiguration>(
-        "/api/finance/configuration",
-        "GET",
-        undefined,
-        controller.signal,
-      ),
-    ])
-      .then(([rows, totals, options]) => {
+    setConfigurationLoading(true);
+    setReadErrors({ listing: "", summary: "", configuration: "" });
+    const failed = (area: keyof typeof readErrors) => (e: Error) => {
+      if (!controller.signal.aborted)
+        setReadErrors((current) => ({ ...current, [area]: e.message }));
+    };
+    // Publish each validated read independently; never substitute demo options.
+    void request<CloudList>(
+      `/api/finance/transactions?${params}`,
+      "GET",
+      undefined,
+      controller.signal,
+    )
+      .then((rows) => {
         if (controller.signal.aborted) return;
         setListing(rows);
-        setSummary(totals);
-        setConfig(options);
         if (rows.count > 0 && rows.items.length === 0)
           setPagination((p) => ({
             ...p,
@@ -167,10 +176,43 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
           }));
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
+        if (!controller.signal.aborted) setListing({ items: [], count: 0 });
+        failed("listing")(e);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
+      });
+    void request<CloudSummary>(
+      `/api/finance/summary?month=${month}`,
+      "GET",
+      undefined,
+      controller.signal,
+    )
+      .then((totals) => {
+        if (!controller.signal.aborted) setSummary(totals);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setSummary(null);
+        failed("summary")(e);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSummaryLoading(false);
+      });
+    void request<CloudConfiguration>(
+      "/api/finance/configuration",
+      "GET",
+      undefined,
+      controller.signal,
+    )
+      .then((options) => {
+        if (!controller.signal.aborted) setConfig(options);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setConfig(null);
+        failed("configuration")(e);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setConfigurationLoading(false);
       });
     return () => controller.abort();
   }, [
@@ -191,6 +233,10 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
   function fullEntry(entry: Transaction) {
+    if (loading || readErrors.listing) {
+      setError("Reload transactions before editing this entry.");
+      return null;
+    }
     const value = listing.items.find((item) => item.id === entry.id);
     if (!value) {
       setError(
@@ -204,6 +250,17 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
     returnFocus.current = target || (document.activeElement as HTMLElement);
     const current = fullEntry(entry);
     if (!current) return;
+    if (
+      !config ||
+      configurationLoading ||
+      readErrors.configuration ||
+      offline
+    ) {
+      setError(
+        "Reload account configuration while online before editing. No demo options are used.",
+      );
+      return;
+    }
     setEditorConfig(config);
     setEditing(current);
     setEditorOpen(true);
@@ -292,43 +349,6 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
       setBusy(false);
     }
   }
-  function usage(
-    entry: ConfigEntry,
-    kindType: TransactionType,
-    kind: ConfigKind,
-  ) {
-    return [...new Set([entry.name, ...entry.previousNames])].reduce(
-      (sum, name) =>
-        sum + (config?.usage?.[`${kindType}:${kind}:${name}`] || 0),
-      0,
-    );
-  }
-  async function configure(change: ConfigChange) {
-    if (!config) throw new Error("Load configuration first.");
-    const entry = config.configuration[change.type][change.kind].find(
-      (e) => e.id === change.id,
-    );
-    if (
-      change.action === "delete" &&
-      entry &&
-      usage(entry, change.type, change.kind) > 0
-    )
-      throw new Error("This option is in use. Archive it instead.");
-    const next = changeConfiguration(config.configuration, change, []);
-    setBusy(true);
-    try {
-      const updated = await request<CloudConfiguration>(
-        "/api/finance/configuration",
-        "PATCH",
-        { configuration: next, revision: config.revision },
-      );
-      setConfig({ ...updated, usage: config.usage });
-      setNotice("Configuration saved.");
-      reload();
-    } finally {
-      setBusy(false);
-    }
-  }
   async function logout() {
     setBusy(true);
     setError("");
@@ -370,6 +390,7 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
           <header className="cloud-header">
             <Brand />
             <ThemeMenu />
+            <PwaControl />
             <span className="cloud-badge">
               <Cloud size={16} aria-hidden="true" />
               Supabase account · online only
@@ -384,6 +405,7 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
               Sign out
             </Button>
           </header>
+          <OfflineStatus account />
           <main className="cloud-main">
             <div className="cloud-title">
               <div>
@@ -396,7 +418,14 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
                 </p>
               </div>
               <Button
-                disabled={!config || busy || loading || !!error}
+                disabled={
+                  !config ||
+                  busy ||
+                  configurationLoading ||
+                  !!readErrors.configuration ||
+                  !!error ||
+                  offline
+                }
                 onClick={() => {
                   returnFocus.current = document.activeElement as HTMLElement;
                   draftId.current = crypto.randomUUID();
@@ -414,23 +443,16 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
               not read or uploaded. Online writes are not queued for offline
               sync.
             </p>
-            <details className="cloud-appearance">
-              <summary>Appearance</summary>
-              <AppearanceSettings />
-            </details>
-            <details className="cloud-appearance cloud-about">
-              <summary>About raas paisa</summary>
-              <AboutApp />
-            </details>
             <div className="cloud-controls">
               <nav aria-label="Account workspace">
                 <button
                   className={section === "transactions" ? "active" : ""}
                   aria-current={section === "transactions" ? "page" : undefined}
                   disabled={busy}
-                  onClick={() => setSection("transactions")}
+                  onClick={() => navigate("transactions")}
                 >
-                  Transactions
+                  <ArrowDownLeft size={20} aria-hidden="true" />
+                  <span>Transactions</span>
                 </button>
                 <button
                   className={section === "configuration" ? "active" : ""}
@@ -438,25 +460,37 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
                     section === "configuration" ? "page" : undefined
                   }
                   disabled={busy}
-                  onClick={() => setSection("configuration")}
+                  onClick={() => navigate("configuration")}
                 >
-                  Configuration
+                  <SlidersHorizontal size={20} aria-hidden="true" />
+                  <span>Configuration</span>
                 </button>
                 <button
                   disabled={busy}
                   className={section === "budgets" ? "active" : ""}
                   aria-current={section === "budgets" ? "page" : undefined}
-                  onClick={() => setSection("budgets")}
+                  onClick={() => navigate("budgets")}
                 >
-                  Budgets
+                  <Wallet size={20} aria-hidden="true" />
+                  <span>Budgets</span>
                 </button>
                 <button
                   disabled={busy}
                   className={section === "wealth" ? "active" : ""}
                   aria-current={section === "wealth" ? "page" : undefined}
-                  onClick={() => setSection("wealth")}
+                  onClick={() => navigate("wealth")}
                 >
-                  Wealth
+                  <Sprout size={20} aria-hidden="true" />
+                  <span>Net worth</span>
+                </button>
+                <button
+                  className={section === "settings" ? "active" : ""}
+                  aria-current={section === "settings" ? "page" : undefined}
+                  disabled={busy}
+                  onClick={() => navigate("settings")}
+                >
+                  <Settings2 size={20} aria-hidden="true" />
+                  <span>Settings</span>
                 </button>
               </nav>
               <Button
@@ -477,13 +511,39 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
                   : "Reload this page to retry workspace initialization."}
               </div>
             )}
+            {Object.entries(readErrors)
+              .filter(([, message]) => message)
+              .map(([area, message]) => (
+                <div className="error-banner" role="alert" key={area}>
+                  Account {area === "listing" ? "transactions" : area}{" "}
+                  unavailable: {message}. Other loaded areas remain available.{" "}
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={reload}
+                  >
+                    Retry account reads
+                  </button>
+                </div>
+              ))}
+            {ready && configurationLoading && (
+              <p role="status">
+                Loading account configuration. Entry actions stay unavailable
+                until the saved lists are ready.
+              </p>
+            )}
             {notice && (
               <p className="cloud-caption" role="status">
                 {notice}
               </p>
             )}
-            {!ready || !config ? (
-              error ? (
+            {section === "settings" ? (
+              <AccountSettings
+                viewer={viewer}
+                onConfigure={() => navigate("configuration")}
+              />
+            ) : !ready ? (
+              error || readErrors.configuration ? (
                 <p className="empty-state">
                   Account data has not been loaded. No demo data is used as a
                   fallback.
@@ -493,57 +553,47 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
               )
             ) : section === "wealth" ? (
               <AccountWealth refresh={refresh} onBusy={setBusy} />
-            ) : section === "budgets" ? (
+            ) : (section === "budgets" || section === "configuration") &&
+              !config ? (
+              readErrors.configuration ? (
+                <p role="status">
+                  Configuration is unavailable. Retry account reads; no demo
+                  options are used.
+                </p>
+              ) : (
+                <WorkspaceLoading />
+              )
+            ) : section === "budgets" && config ? (
               <AccountBudgets
                 refresh={refresh}
                 onBusy={setBusy}
                 enabled={config.contractVersion === 2}
               />
-            ) : section === "configuration" ? (
-              config.contractVersion === 2 ? (
-                <AccountTaxonomy
-                  config={config}
-                  busy={busy || loading}
-                  unavailable={!!error}
-                  onSaved={(updated) => {
-                    setConfig(updated);
-                    reload();
-                  }}
-                />
-              ) : (
-                <>
-                  <AccountTaxonomy
-                    config={config}
-                    busy={busy || loading}
-                    unavailable={!!error}
-                    onSaved={(updated) => {
-                      setConfig(updated);
-                      reload();
-                    }}
-                  />
-                  <ConfigurationPanel
-                    config={config.configuration}
-                    transactions={[]}
-                    getUsage={usage}
-                    storageNotice="Configuration is saved to your Supabase account. Server and database guards recheck each change."
-                    onChange={configure}
-                    busy={busy || loading}
-                    unavailable={!!error}
-                  />
-                </>
-              )
+            ) : section === "configuration" && config ? (
+              <AccountTaxonomy
+                config={config}
+                busy={busy || configurationLoading}
+                unavailable={!!error || !!readErrors.configuration}
+                onSaved={(updated) => {
+                  setConfig(updated);
+                  reload();
+                }}
+              />
             ) : (
               <>
-                {config.contractVersion === 2 && (
+                {config?.contractVersion === 2 && (
                   <AccountTaxonomy
                     config={config}
-                    busy={busy || loading}
-                    unavailable={!!error}
+                    busy={busy || configurationLoading}
+                    unavailable={!!error || !!readErrors.configuration}
                     month={month}
                     onSaved={(updated) => setConfig(updated)}
                   />
                 )}
-                <div className="cloud-stats">
+                <div className="cloud-stats" aria-busy={summaryLoading}>
+                  {summaryLoading && (
+                    <p role="status">Loading account summary…</p>
+                  )}
                   {[
                     ["Recorded balance", summary?.balance],
                     ["Monthly income", summary?.income],
@@ -600,7 +650,7 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
                         type="search"
                       />
                     </label>
-                    {config.contractVersion === 2 && (
+                    {config?.contractVersion === 2 && (
                       <>
                         <label>
                           Expense parent filter
@@ -665,19 +715,24 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
                       </select>
                     </label>
                   </div>
-                  <TransactionList.Provider
-                    value={{
-                      state: { table },
-                      actions: { view: setDetail, edit, remove },
-                      meta: { month },
-                    }}
-                  >
-                    <TransactionList.SortControl />
-                    <TransactionList.Desktop />
-                    <TransactionList.Mobile />
-                    <TransactionList.Pagination />
-                  </TransactionList.Provider>
-                  {listing.count === 0 && !loading && (
+                  {!loading && !readErrors.listing && (
+                    <TransactionList.Provider
+                      value={{
+                        state: { table },
+                        actions: { view: setDetail, edit, remove },
+                        meta: { month },
+                      }}
+                    >
+                      <TransactionList.SortControl />
+                      <TransactionList.Desktop />
+                      <TransactionList.Mobile />
+                      <TransactionList.Pagination />
+                    </TransactionList.Provider>
+                  )}
+                  {loading && (
+                    <p role="status">Loading account transactions…</p>
+                  )}
+                  {listing.count === 0 && !loading && !readErrors.listing && (
                     <p className="empty-state">
                       No matching account entries. Add one or change your
                       filters.
@@ -765,7 +820,7 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
           </Dialog>
         </div>
       </div>
-      {config && (
+      {config && editorOpen && (
         <TransactionEditor
           open={editorOpen}
           onOpenChange={setEditorOpen}
@@ -775,6 +830,7 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
           configuration={(editorConfig ?? config).configuration}
           taxonomy={editorConfig?.contractVersion === 2}
           onCloseAutoFocus={restoreFocus}
+          workspaceLabel="Account workspace · online only"
           storageNotice="Saved to your Supabase account only after validation succeeds."
         />
       )}

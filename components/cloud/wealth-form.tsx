@@ -420,6 +420,7 @@ export default function WealthForm({
         </p>
       )}
       <form
+        data-protect-draft
         ref={form}
         noValidate
         onSubmit={(e) => {

@@ -1,5 +1,7 @@
 # Category budgets and monthly copying — demo contract
 
+> **Current UI (v0.16.1):** Configuration contains Payment methods and Categories (including optional-subcategory management/reviewed compatibility upgrade). Appearance, App & data and About are on **Settings**. Browser-local recovery/sample reset are demo-only under **Settings → App & data**; no automatic migration or account backup is implied. See the [current requirements](specs/006-settings-configuration-split/spec.md).
+
 > Paths in inline code and shell commands are relative to the project root unless stated otherwise.
 
 The browser-local budget extension uses the stable expense-parent identities from P4. Actual phase status/evidence lives only in `docs/IMPLEMENTATION-TRACKER.md`. Account APIs, owner/RLS behavior and the canonical SQL file are unchanged; account integration remains P7.

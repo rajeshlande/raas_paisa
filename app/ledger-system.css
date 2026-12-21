@@ -1,0 +1,358 @@
+/* Original raas paisa treatment: modular surfaces and precise chart context.
+   Inspiration sources and staged scope: docs/specs/002-ledger-design-system/. */
+:root {
+  --rp-space-xs: 4px;
+  --rp-space-sm: 8px;
+  --rp-space-md: 16px;
+  --rp-space-lg: 24px;
+  --rp-radius-control: 12px;
+  --rp-radius-panel: 20px;
+  --rp-panel-shadow: 0 2px 8px #17382b05;
+}
+.dashboard-main .card,
+.cloud-main > .cloud-stats .card {
+  border-radius: var(--rp-radius-panel);
+  border-color: var(--line);
+  box-shadow: var(--rp-panel-shadow);
+}
+.dashboard-main .card-heading {
+  gap: var(--rp-space-md);
+}
+.cashflow-card .chart-period {
+  border-radius: var(--rp-radius-control);
+  background: var(--surface, #fff);
+  border-color: var(--line);
+}
+.cashflow-card .chart-period select {
+  font-weight: 500;
+}
+.chart-summary {
+  margin: 0 var(--rp-space-lg) var(--rp-space-lg);
+  padding-block: var(--rp-space-md);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.chart-summary > p {
+  margin: 0 0 var(--rp-space-md);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.chart-summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rp-space-md);
+  margin: 0;
+}
+.chart-summary dt {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: var(--rp-space-sm);
+}
+.chart-summary dd {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: clamp(21px, 2.2vw, 28px);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.chart-summary dt::before {
+  content: "";
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 3px;
+  background: var(--chart-income, #267d62);
+  margin-inline-end: var(--rp-space-sm);
+}
+.chart-summary dl > div:last-child dt::before {
+  background: var(--chart-expense, #d4e5d6);
+  outline: 1px solid var(--line);
+}
+.dashboard-main .segmented-control {
+  border-radius: var(--rp-radius-control);
+  padding: var(--rp-space-xs);
+}
+.dashboard-main .segmented-control > button {
+  border-radius: calc(var(--rp-radius-control) - var(--rp-space-xs));
+}
+.donut-label > span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+:root[data-theme="dark"] {
+  --rp-panel-shadow: none;
+}
+@media (max-width: 700px) {
+  .chart-summary {
+    margin-inline: var(--rp-space-md);
+    margin-bottom: 20px;
+  }
+  .chart-summary dd {
+    font-size: clamp(21px, 6vw, 26px);
+  }
+  .cashflow-card .card-heading {
+    align-items: flex-start;
+  }
+  .cashflow-card .card-heading > div {
+    min-width: 0;
+  }
+  .cashflow-card .chart-period {
+    flex-shrink: 0;
+    max-width: 132px;
+  }
+}
+
+/* Pending updates must not intercept the phone's quick-entry control. */
+@media (max-width: 700px) {
+  .mobile-quick-add {
+    bottom: calc(
+      88px + env(safe-area-inset-bottom) + var(--pwa-update-clearance, 0px)
+    );
+  }
+  body:has([data-transaction-screen]) .pwa-update-banner {
+    display: none;
+  }
+}
+
+/* Payment-only Configuration: a focused list, not the former taxonomy panels. */
+.payment-intro,
+.payment-setup,
+.payment-toolbar,
+.payment-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.payment-intro {
+  margin-bottom: 24px;
+  align-items: flex-start;
+}
+.payment-intro h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 0 0 8px;
+}
+.payment-intro p,
+.payment-setup p,
+.payment-footnote {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.payment-setup {
+  padding: 20px;
+  margin: 20px 0;
+  justify-content: space-between;
+}
+.payment-setup > div {
+  flex: 1 1 280px;
+}
+.payment-setup h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.payment-toolbar {
+  margin: 24px 0 16px;
+}
+.payment-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.payment-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 16px;
+}
+.payment-list {
+  overflow: hidden;
+}
+.payment-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.payment-rows > li {
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.payment-name {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.payment-name strong,
+.payment-name span,
+.payment-name small {
+  display: block;
+}
+.payment-name strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.payment-name span,
+.payment-name small {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.payment-methods-screen button,
+.payment-review button,
+.payment-editor button {
+  min-height: 44px;
+  white-space: normal;
+  height: auto;
+}
+.payment-actions {
+  gap: 8px;
+}
+.payment-actions button {
+  font-size: 13px;
+  gap: 6px;
+}
+.payment-notice {
+  padding: 12px;
+  background: var(--surface-tint);
+  border-radius: 12px;
+}
+.payment-footnote {
+  margin-top: 24px;
+}
+.payment-footnote p {
+  margin-block: 8px;
+}
+.payment-review {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.payment-preset-list {
+  padding-left: 24px;
+  max-height: 40dvh;
+  overflow-y: auto;
+  margin-block: 16px;
+}
+.payment-preset-list li {
+  padding: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.payment-preset-list span {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.payment-editor input {
+  font-size: 16px;
+  min-height: 44px;
+}
+@media (max-width: 700px) {
+  .payment-rows > li {
+    padding: 16px;
+  }
+  .payment-actions {
+    width: 100%;
+  }
+  .payment-intro h2 {
+    font-size: 22px;
+  }
+}
+
+.payment-review .btn-outline {
+  color: var(--text-strong);
+}
+
+/* Audit refinement: shared type/action roles, no new theme palette. */
+.choice-context,
+.transaction-screen .required-hint,
+.chart-period select,
+.chart-data-table,
+.chart-summary dt,
+.chart-summary > p {
+  font-size: var(--type-secondary);
+  line-height: 1.5;
+}
+.choice-context {
+  color: var(--text-muted);
+}
+.validation-summary h2 {
+  font-size: 1rem;
+  margin: 0 0 var(--space-2);
+}
+.validation-summary a,
+.hub-fixed-defaults a {
+  text-decoration: underline;
+}
+.overview-insights > summary {
+  cursor: pointer;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--rp-radius-control);
+  color: var(--text-strong);
+}
+.overview-insights > summary span {
+  display: block;
+  font-size: var(--type-secondary);
+  color: var(--text-muted);
+  margin-top: var(--space-2);
+}
+.chart-period select,
+.spending-footer button {
+  min-height: var(--control-hit);
+}
+@media (max-width: 700px) {
+  .transaction-screen .type-picker button,
+  .auth-top .theme-menu select,
+  .auth-switch button,
+  .table-toolbar .btn {
+    min-height: var(--control-hit);
+  }
+  .mobile-tx-icon,
+  .mobile-tx-view {
+    min-width: var(--control-hit);
+  }
+  .chart-period select,
+  .chart-period,
+  .cashflow-legend,
+  .chart-footnote,
+  .chart-data-table th,
+  .chart-data-table td {
+    font-size: var(--type-meta);
+  }
+  .dashboard-main .card-heading p,
+  .transaction-screen .required-hint,
+  .transaction-screen .editor-note {
+    font-size: var(--type-secondary);
+  }
+}
+.validation-summary a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-hit);
+  font-size: var(--type-secondary);
+  line-height: 1.5;
+}

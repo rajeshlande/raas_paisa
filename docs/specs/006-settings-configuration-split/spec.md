@@ -1,0 +1,9 @@
+# Settings / Configuration separation
+
+2026-12-07 · Explicit user correction to feature005 navigation.
+
+- **Configuration:** exactly Payment methods — How you pay and receive; Categories — Categories & optional subcategories. Retain payment initial selection,21-method reviewed setup, custom CRUD/history/alias/archive/type/capacity/usage/revision safeguards and category/child/catalogue/compatibility operations unchanged.
+- **Settings:** exactly Appearance — Light, dark or system; App & data — Workspace, install & data safety; About — Version & release notes. Existing themes, identity/read-only INR/Asia-Kolkata defaults, install/privacy and version/offline release notes remain available. Demo recovery/sample reset stay demo-only under Settings → App & data with existing warnings/confirmation; account settings do not read/upload demo data or pretend to provide account backups.
+- Apply the same split to demo and account workspaces. Account Settings is an explicit workspace navigation destination, not hidden header disclosures. Compact theme/install header shortcuts may remain; no duplicate full Appearance/About cards outside Settings.
+- No saved-data/schema/API/dependency/financial logic changes. Merely switching screens/sections does not persist financial data. Keep drafts/modals/error/online boundaries and existing migration/destructive confirmations. No automatic upgrade or preset setup.
+- Responsive desktop/mobile keyboard/selected-state/theme/Axe checks; retained payment/category flows, Settings theme/install/recovery/About access, offline reload and account separation verified. Update old expectations honestly, no test skips/rule waivers. Keep original performance caps. Controlled patch release for navigation correction. No ZIP/push/deploy/hosted SQL. Tracker remains sole phase authority.

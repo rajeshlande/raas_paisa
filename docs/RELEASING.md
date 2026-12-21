@@ -4,7 +4,7 @@
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](EVIDENCE.md) for preservation and regeneration.
 
-Current application version: **0.12.6**. Version 0.2.0 was the first formally recorded release in this workspace. `0.1.0` is an **undated baseline** of the existing project; it is not a backdated Git tag or a claim that a hosted release occurred.
+Current application version: **0.17.3**. Version 0.2.0 was the first formally recorded release in this workspace. `0.1.0` is an **undated baseline** of the existing project; it is not a backdated Git tag or a claim that a hosted release occurred.
 
 ## Sources of truth
 

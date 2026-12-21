@@ -7,6 +7,7 @@ export default defineConfig({
     "z-account-budget-http.spec.ts",
     "z-account-wealth-http.spec.ts",
     "zz-account-wealth-ui.spec.ts",
+    "zz-configuration-hub-http.spec.ts",
   ],
   use: {
     baseURL: "http://localhost:3002",

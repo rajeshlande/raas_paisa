@@ -28,7 +28,7 @@ The account workspace includes server-paginated/sorted transactions, search/type
 Browser → same-origin Next.js route handler → request-scoped Supabase SSR client using the **publishable key and the user's cookie session** → PostgREST/RLS. There is no service-role/admin client.
 
 - `lib/supabase/server.ts`: server-only cookie client, `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, `cache: no-store`. No tokens are written to browser local/session storage.
-- `proxy.ts`: refreshes sessions before rendering `/account` pages, forwards updated request cookies, preserves response cookies and applies private cache headers. API handlers own their cookie writes.
+- `middleware.ts` (default Edge compatibility convention): refreshes sessions before rendering `/account` pages, forwards updated request cookies, preserves response cookies and applies private cache headers. API handlers own their cookie writes.
 - `lib/backend/context.ts`: each finance request calls **`auth.getUser()`**, rejects missing/unconfirmed/anonymous users and uses the verified `user.id`. A demo session or a client-supplied owner ID never authorizes a request.
 - `lib/backend/schema.ts`: strict Zod input contracts, exact decimal-to-paise conversion, date/length bounds, sort allowlist, bounded pagination and required mutation revisions.
 - `lib/backend/http.ts`: exact trusted-Origin checks on mutations, JSON-only bounded streaming body reads, generic provider errors and private/no-store responses. Cookies are not a substitute for RLS.
@@ -108,11 +108,13 @@ Restart the app after changing settings. Partial/invalid settings fail closed. `
 7. Run the real-project tests below with **two disposable test users**. Review Supabase security/performance advisors and `EXPLAIN` plans using representative data.
 8. Configure and test provider Auth rate limits, abuse controls/CAPTCHA as appropriate, and durable edge/application rate limits before public release. **No distributed application rate limiter is implemented or claimed here.** Do not use per-process memory as production protection. Our server-mediated login requests may share an upstream IP, so test provider limits with the actual hosting topology.
 9. Configure redacted monitoring, no auth callback query-string/token/password logging, retention/privacy policies, backup/restore drills and a reviewed account/data deletion lifecycle. No fake support inbox or audit service exists.
-10. Review the existing four moderate npm advisories. A locally passing build is not a security certification.
+10. Rerun full and production-only dependency audits on the approved lockfile. The known Terser advisory was locally resolved in0.17.2; clean audit results and a passing build are not complete intended-environment security certification.
 
 ### Cloudflare caveat
 
-Next.js production and OpenNext bundle compilation pass, and the public service worker matches the bundled asset copy. However, OpenNext explicitly warns that **Node.js middleware support on Cloudflare is experimental and not officially maintained by its maintainers**. Next16's `proxy.ts` uses that path. Test session refresh, chunked cookies, no-store headers, redirects and API behavior in the actual Worker runtime before considering that deployment accepted. No Worker deployment or production runtime validation is claimed.
+Account refresh now uses the default-Edge `middleware.ts` convention rather than Next16's Node-only `proxy.ts`. This avoids the adapter's experimental Node-middleware path; it does not hide its warning or migrate the whole application to Edge. Pages and APIs remain Node-runtime code. A compiled Edge-manifest gate and local workerd Auth-double tests cover SSR, stale/chunked cookie refresh/clearing, private headers, cross-origin rejection and logout.
+
+Next.js warns that the **middleware filename convention is deprecated**. It is deliberately retained as an adapter compatibility bridge until Node Proxy is supported/stable for this deployment. Do not blindly run the rename codemod: it would restore the experimental adapter path. Review support before future Next/OpenNext upgrades. Real hosted sessions/email/provider revocation, actual Worker settings and production runtime acceptance still require the approved [external acceptance worksheet](P8-EXTERNAL-ACCEPTANCE.md). No deployment or hosted certification is claimed.
 
 ## PWA and privacy boundary
 

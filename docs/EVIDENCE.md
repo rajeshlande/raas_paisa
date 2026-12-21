@@ -50,3 +50,11 @@ The original workspace screenshot images were moved, byte-for-byte verified, to 
 Fresh local tests may recreate an ignored `screenshots/` folder. That is expected output, not a source/deployment dependency. CI now includes newly generated images in `quality-reports` with the existing 14-day retention; download anything needed longer. New runs do not recreate the original historical evidence. Do not assume these screenshots certify physical devices or manual accessibility.
 
 The older separate reports archive remains available; excluding screenshots does not delete reports or close any release blocker. Existing generated-build/cache/secret exclusions continue to apply. If either evidence directory was tracked in a different existing checkout, an ignore rule alone will not untrack it: review and explicitly remove it from that repository's index without deleting local copies. This workspace has no project Git history, so no index/history rewrite was performed.
+
+## Mobile PWA follow-up evidence
+
+The v0.13.0 follow-up adds `mobile-webkit-evidence` (generated screenshots/test-results,14-day retention) to the existing CI artifacts. Local audit/regression/performance/Worker logs are in ignored `reports/mobile-pwa/`; a separate external handoff archive and HTML review preserve the relevant screenshots/logs. All downloads stay in `/home/user/raas-paisa-downloads/`. Historical screenshots/reports and their earlier archives remain separate; new screenshots are not claimed as original historical runs.
+
+## Staged ledger UI evidence (v0.13.1)
+
+Current bounded foundation/dashboard follow-up: ignored `reports/ledger-design-system/verification.json` records fresh56Chromium/34WebKit cases, original performance gates, tool/build results and trace-guided update-banner collision correction. It does not claim a fresh full regression/HTTP/Worker run. Those checks remain in the later integrated slice, along with physical-device/hosted acceptance. [Scoped review](specs/002-ledger-design-system/convergence.md) distinguishes shipped and pending work. Fresh screenshots and logs are preserved in `/home/user/raas-paisa-evidence/ledger-v0.13.1/` and an external evidence ZIP under `/home/user/raas-paisa-downloads/`; no Dribbble screenshot/assets are included in app source or review.

@@ -9,6 +9,10 @@ async function openAbout(page: Page, width: number) {
       exact: true,
     })
     .click();
+  await page
+    .getByRole("navigation", { name: "Settings sections", exact: true })
+    .getByRole("button", { name: /^About/ })
+    .click();
   return page.getByRole("region", { name: "About raas paisa", exact: true });
 }
 for (const width of [390, 1440])

@@ -6,18 +6,11 @@ import {
   PwaSettings,
 } from "@/components/pwa-provider";
 const ConfigurationPanel = dynamic(
-  () => import("@/components/configuration-panel"),
+  () => import("@/components/demo-configuration"),
   { loading: () => <p role="status">Opening configuration…</p>, ssr: false },
 );
-import type { ChildChange } from "@/lib/demo-workspace";
 const MANIFEST = "raas_paisa_demo_data_manifest_v1";
 const WORKSPACE = "raas_paisa_demo_workspace_v2";
-const TaxonomyTools = dynamic(() => import("@/components/taxonomy-tools"), {
-  ssr: false,
-});
-const ChildManager = dynamic(() => import("@/components/child-manager"), {
-  ssr: false,
-});
 const TaxonomyReport = dynamic(() => import("@/components/taxonomy-report"), {
   ssr: false,
 });
@@ -95,23 +88,24 @@ import {
   useTransactionTable,
 } from "@/components/transaction-list";
 import dynamic from "next/dynamic";
-const AboutApp = dynamic(() =>
-  import("@/components/about-app").then((m) => m.AboutApp),
+const SettingsWorkspace = dynamic(
+  () => import("@/components/settings-workspace"),
+  { loading: () => <p role="status">Opening settings…</p>, ssr: false },
 );
 const BudgetWorkspace = dynamic(() => import("@/components/budget-workspace"), {
   loading: () => <p role="status">Opening budgets…</p>,
   ssr: false,
 });
-import TransactionEditor from "@/components/transaction-editor";
+const TransactionEditor = dynamic(
+  () => import("@/components/transaction-editor"),
+  { ssr: false, loading: () => <p role="status">Opening transaction form…</p> },
+);
 import { TransactionDetails } from "@/components/transaction-details";
 import type { SortingState } from "@tanstack/react-table";
 import CommandPalette from "@/components/command-palette";
 import { WorkspaceLoading, EmptyState } from "@/components/ui/feedback";
 import { notifyError } from "@/lib/notifications";
-import {
-  AppearanceSettings,
-  ThemeMenu,
-} from "@/components/appearance-settings";
+import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
 import type { Viewer } from "@/lib/viewer";
 const WealthWorkspace = dynamic(() => import("@/components/wealth-workspace"), {
@@ -176,6 +170,10 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
     setWritesAvailable(!!navigator.locks?.request && !!crypto.randomUUID);
   }, []);
   const [section, setSection] = useState<Section>("overview");
+  const [insightsExpanded, setInsightsExpanded] = useState(
+    () =>
+      typeof window !== "undefined" && matchMedia("(min-width: 701px)").matches,
+  );
   const financeBusy = useRef(false);
   const financeReturnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -192,15 +190,27 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
       lastHash = location.hash;
       const isBudget = /^#budgets(?:\/|$)/.test(lastHash);
       const isWealth = /^#net-worth(?:\/|$)/.test(lastHash);
-      setSection((current) =>
-        isWealth
-          ? "wealth"
-          : isBudget
-            ? "budgets"
-            : current === "budgets" || current === "wealth"
-              ? "overview"
-              : current,
-      );
+      const primary = lastHash.replace(/^#/, "").split("/")[0];
+      if (
+        !["add-transaction", "edit-transaction", "workspace-heading"].includes(
+          primary,
+        )
+      )
+        setSection(
+          isWealth
+            ? "wealth"
+            : isBudget
+              ? "budgets"
+              : [
+                    "overview",
+                    "transactions",
+                    "insights",
+                    "configuration",
+                    "settings",
+                  ].includes(primary)
+                ? (primary as Section)
+                : "overview",
+        );
       if (!isBudget && !isWealth)
         requestAnimationFrame(() => {
           if (financeReturnFocus.current?.isConnected)
@@ -252,6 +262,7 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
   const [filters, setFilters] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const openingEditor = useRef(false);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [help, setHelp] = useState(false);
@@ -349,16 +360,6 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
       );
     await configure.mutateAsync(change);
   }
-  const childMutation = useMutation({
-    mutationFn: async (change: ChildChange) => {
-      const { mutateWorkspace, applyChildChange } =
-        await import("@/lib/demo-workspace");
-      await mutateWorkspace(configRevision.current, (w) =>
-        applyChildChange(w, change),
-      );
-      await refresh();
-    },
-  });
   const persist = useMutation({
     mutationFn: async (next: Transaction[]) => {
       const { mutateWorkspace, withFinanceLock } =
@@ -497,13 +498,19 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
           ? document.activeElement
           : null;
       history.pushState(
-        history.state,
+        null,
         "",
         next === "wealth" ? "#net-worth" : `#budgets/${month}`,
       );
       dispatchEvent(new HashChangeEvent("hashchange"));
-    } else if (/^#(?:budgets|net-worth)(?:\/|$)/.test(location.hash)) {
-      history.pushState(history.state, "", location.pathname + location.search);
+    } else {
+      const destination =
+        next === "configuration"
+          ? "configuration/payments"
+          : next === "settings"
+            ? "settings/appearance"
+            : next;
+      location.hash = destination;
     }
     setSection(next);
     setPage(1);
@@ -514,8 +521,8 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
     setCategoryFilter("all");
     setSubcategoryFilter("all");
   }
-  function add() {
-    if (financeBusy.current) return;
+  async function add() {
+    if (financeBusy.current || openingEditor.current) return;
     // Never stack the transaction editor's history owner on a finance form.
     if (section === "budgets" || section === "wealth") navigate("transactions");
     if (!writesAvailable) {
@@ -530,10 +537,21 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
       );
       return;
     }
-    editRevision.current = revision;
-    newTransactionId.current = crypto.randomUUID();
-    setEditing(null);
-    setEditorOpen(true);
+    openingEditor.current = true;
+    try {
+      // Storage is authoritative. Query refresh notifications may still be pending.
+      const current = await refresh();
+      editRevision.current = current.revision;
+      newTransactionId.current = crypto.randomUUID();
+      setEditing(null);
+      setEditorOpen(true);
+    } catch {
+      notifyError(
+        "Couldn’t load saved categories and payment methods. Your data is unchanged. Open Settings → App & data for recovery.",
+      );
+    } finally {
+      openingEditor.current = false;
+    }
   }
   async function save(v: TransactionInput) {
     const currentConfiguration = (await snapshot()).configuration;
@@ -663,20 +681,6 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <div className="sidebar-tip">
-          <div className="tip-icon">
-            <Sprout size={24} />
-            <span className="tip-spark">✦</span>
-          </div>
-          <strong>
-            A small habit.
-            <br />A big difference.
-          </strong>
-          <p>A few minutes of tracking today. A little more peace tomorrow.</p>
-          <button onClick={add}>
-            Log your first step <ArrowUpRight size={14} />
-          </button>
-        </div>
         <button
           className={section === "settings" ? "nav-item active" : "nav-item"}
           aria-current={section === "settings" ? "page" : undefined}
@@ -882,11 +886,11 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
               {section !== "budgets" && section !== "wealth" && (
                 <div className="page-heading">
                   <div>
-                    <div className="eyebrow">YOUR MONEY. YOUR PACE.</div>
+                    <div className="eyebrow">Your pocket ledger</div>
                     <h1 id="workspace-heading" tabIndex={-1}>
                       {section === "overview" ? (
                         <>
-                          A little clarity goes a long way<span>.</span>
+                          Your money, at a glance<span>.</span>
                         </>
                       ) : section === "transactions" ? (
                         <>
@@ -899,7 +903,7 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                       ) : (
                         <>
                           {section === "configuration"
-                            ? "A little setup. A better fit"
+                            ? "Configure your workspace"
                             : "Make yourself at home"}
                           <span>.</span>
                         </>
@@ -907,13 +911,13 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                     </h1>
                     <p>
                       {section === "overview"
-                        ? `Welcome back, ${viewer.name.split(" ")[0]}. Here’s how your money is doing.`
+                        ? "Your recorded income and expenses, in one place."
                         : section === "transactions"
                           ? "Find, sort and review your recorded income and expenses."
                           : section === "insights"
                             ? "Compare monthly cash flow and category totals."
                             : section === "configuration"
-                              ? "Your categories. Your payment methods. Organized your way."
+                              ? "Manage payment methods, categories and optional subcategories. Preferences and app information live in Settings."
                               : "Your personal workspace, preferences and demo data."}
                     </p>
                   </div>
@@ -989,16 +993,15 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                 />
               ) : section === "configuration" ? (
                 <>
-                  <TaxonomyTools
-                    active={taxonomy}
-                    unavailable={!!error || !writesAvailable}
-                    onUpgraded={() => {
-                      void refetch();
-                    }}
-                  />
                   <ConfigurationPanel
                     config={configuration}
                     transactions={items}
+                    taxonomy={taxonomy}
+                    revision={revision}
+                    onSaved={refresh}
+                    onBusy={(value) => {
+                      financeBusy.current = value;
+                    }}
                     onChange={updateConfiguration}
                     validateChange={
                       taxonomy
@@ -1012,43 +1015,23 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                     onBegin={() => {
                       configRevision.current = revision;
                     }}
-                    renderChildren={
-                      taxonomy
-                        ? (parent, archived) => (
-                            <ChildManager
-                              parent={parent}
-                              archived={archived}
-                              transactions={items}
-                              busy={childMutation.isPending}
-                              unavailable={!!error || !writesAvailable}
-                              onBegin={() => {
-                                configRevision.current = revision;
-                              }}
-                              validateChange={async (change) => {
-                                const { readWorkspace, applyChildChange } =
-                                  await import("@/lib/demo-workspace");
-                                applyChildChange(readWorkspace(), change);
-                              }}
-                              onChange={async (change) => {
-                                await childMutation.mutateAsync(change);
-                              }}
-                            />
-                          )
-                        : undefined
-                    }
-                    busy={configure.isPending || childMutation.isPending}
+                    busy={configure.isPending}
                     unavailable={!!configError || !!error || !writesAvailable}
                   />
                 </>
               ) : section === "settings" ? (
-                <SettingsPanel
-                  viewer={viewer}
-                  configure={() => navigate("configuration")}
-                  reset={() => {
-                    editRevision.current = revision;
-                    setResetOpen(true);
-                  }}
-                  logout={logout}
+                <SettingsWorkspace
+                  onConfigure={() => navigate("configuration")}
+                  appData={
+                    <DemoAppDataPanel
+                      viewer={viewer}
+                      reset={() => {
+                        editRevision.current = revision;
+                        setResetOpen(true);
+                      }}
+                      logout={logout}
+                    />
+                  }
                 />
               ) : (
                 <>
@@ -1072,7 +1055,7 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                       </Button>
                     </div>
                   )}
-                  <div className="stats-grid">
+                  <div className="stats-grid ledger-stats">
                     <Stat
                       label="Recorded balance"
                       value={money(balance)}
@@ -1107,136 +1090,151 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                     />
                   </div>
                   {section !== "transactions" && (
-                    <div className="charts-grid">
-                      <CashFlow
-                        items={items}
-                        month={month}
-                        income={income}
-                        expense={expense}
-                      />
-                      <div className="card spending-card">
-                        <div className="card-heading">
-                          <div>
-                            <h2>Where it went</h2>
-                            <p>Your expenses by category</p>
-                          </div>
-                          <span className="soft-icon">
-                            <ShoppingBag size={17} />
-                          </span>
-                        </div>
-                        <div className="spending-body">
-                          <Donut
-                            categories={
-                              categories.length > 4
-                                ? [
-                                    ...categories.slice(0, 4),
-                                    [
-                                      "Other categories",
-                                      categories
-                                        .slice(4)
-                                        .reduce((n, c) => n + c[1], 0),
-                                    ],
-                                  ]
-                                : categories
-                            }
-                            total={expense}
-                          />
-                          <div className="category-legend">
-                            {categories.length ? (
-                              categories
-                                .slice(0, 4)
-                                .map(([label, value], i) => (
-                                  <div key={label}>
-                                    <span
-                                      className="legend-dot"
-                                      style={{
-                                        background: PALETTE[i % PALETTE.length],
-                                      }}
-                                    />
-                                    <span>{label}</span>
-                                    <strong>
-                                      {Math.round((value / expense) * 100)}
-                                      <small>%</small>
-                                    </strong>
-                                  </div>
-                                ))
-                            ) : (
-                              <p>
-                                No expenses this month.
-                                <br />A fresh start!
-                              </p>
-                            )}
-                            {categories.length > 4 && (
-                              <div>
-                                <span
-                                  className="legend-dot"
-                                  style={{ background: PALETTE[4] }}
-                                />
-                                <span>Other categories</span>
-                                <strong>
-                                  {Math.round(
-                                    (categories
-                                      .slice(4)
-                                      .reduce((n, c) => n + c[1], 0) /
-                                      expense) *
-                                      100,
-                                  )}
-                                  <small>%</small>
-                                </strong>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        {categories.length > 0 && (
-                          <details className="chart-data">
-                            <summary>View spending data</summary>
-                            <div
-                              className="chart-data-scroll"
-                              role="region"
-                              aria-label="Spending data"
-                              tabIndex={0}
-                            >
-                              <table>
-                                <caption className="sr-only">
-                                  Expenses by category for {monthLabel(month)}
-                                </caption>
-                                <thead>
-                                  <tr>
-                                    <th scope="col">Category</th>
-                                    <th scope="col">Amount</th>
-                                    <th scope="col">Share</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {categories.map(([name, value]) => (
-                                    <tr key={name}>
-                                      <th scope="row">{name}</th>
-                                      <td>{money(value, true)}</td>
-                                      <td>
-                                        {Math.round((value / expense) * 100)}%
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                    <details
+                      className="overview-insights"
+                      open={section === "insights" || insightsExpanded}
+                      onToggle={(event) =>
+                        setInsightsExpanded(event.currentTarget.open)
+                      }
+                    >
+                      <summary>
+                        Spending insights{" "}
+                        <span>
+                          Cash flow, categories & accessible data tables
+                        </span>
+                      </summary>
+                      <div className="charts-grid">
+                        <CashFlow
+                          items={items}
+                          month={month}
+                          income={income}
+                          expense={expense}
+                        />
+                        <div className="card spending-card">
+                          <div className="card-heading">
+                            <div>
+                              <h2>Where it went</h2>
+                              <p>Your expenses by category</p>
                             </div>
-                          </details>
-                        )}
-                        <div className="spending-footer">
-                          <span>
-                            {categories.length
-                              ? `${categories[0][0]} is your largest category.`
-                              : "Your spending story starts with one entry."}
-                          </span>
-                          <button
-                            aria-label="View category insights"
-                            onClick={() => navigate("insights")}
-                          >
-                            <ArrowUpRight size={17} />
-                          </button>
+                            <span className="soft-icon">
+                              <ShoppingBag size={17} />
+                            </span>
+                          </div>
+                          <div className="spending-body">
+                            <Donut
+                              categories={
+                                categories.length > 4
+                                  ? [
+                                      ...categories.slice(0, 4),
+                                      [
+                                        "Other categories",
+                                        categories
+                                          .slice(4)
+                                          .reduce((n, c) => n + c[1], 0),
+                                      ],
+                                    ]
+                                  : categories
+                              }
+                              total={expense}
+                            />
+                            <div className="category-legend">
+                              {categories.length ? (
+                                categories
+                                  .slice(0, 4)
+                                  .map(([label, value], i) => (
+                                    <div key={label}>
+                                      <span
+                                        className="legend-dot"
+                                        style={{
+                                          background:
+                                            PALETTE[i % PALETTE.length],
+                                        }}
+                                      />
+                                      <span>{label}</span>
+                                      <strong>
+                                        {Math.round((value / expense) * 100)}
+                                        <small>%</small>
+                                      </strong>
+                                    </div>
+                                  ))
+                              ) : (
+                                <p>
+                                  No expenses this month.
+                                  <br />A fresh start!
+                                </p>
+                              )}
+                              {categories.length > 4 && (
+                                <div>
+                                  <span
+                                    className="legend-dot"
+                                    style={{ background: PALETTE[4] }}
+                                  />
+                                  <span>Other categories</span>
+                                  <strong>
+                                    {Math.round(
+                                      (categories
+                                        .slice(4)
+                                        .reduce((n, c) => n + c[1], 0) /
+                                        expense) *
+                                        100,
+                                    )}
+                                    <small>%</small>
+                                  </strong>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          {categories.length > 0 && (
+                            <details className="chart-data">
+                              <summary>View spending data</summary>
+                              <div
+                                className="chart-data-scroll"
+                                role="region"
+                                aria-label="Spending data"
+                                tabIndex={0}
+                              >
+                                <table>
+                                  <caption className="sr-only">
+                                    Expenses by category for {monthLabel(month)}
+                                  </caption>
+                                  <thead>
+                                    <tr>
+                                      <th scope="col">Category</th>
+                                      <th scope="col">Amount</th>
+                                      <th scope="col">Share</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {categories.map(([name, value]) => (
+                                      <tr key={name}>
+                                        <th scope="row">{name}</th>
+                                        <td>{money(value, true)}</td>
+                                        <td>
+                                          {Math.round((value / expense) * 100)}%
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </details>
+                          )}
+                          <div className="spending-footer">
+                            <span>
+                              {categories.length
+                                ? `${categories[0][0]} is your largest category.`
+                                : "Your spending story starts with one entry."}
+                            </span>
+                            <button
+                              aria-label="View category insights"
+                              onClick={() => navigate("insights")}
+                            >
+                              <ArrowUpRight size={17} />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </details>
                   )}
                   {section === "insights" ? (
                     <div className="insights-grid">
@@ -1652,7 +1650,8 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                 aria-label="Quick add transaction"
                 onClick={add}
               >
-                <Plus size={25} />
+                <Plus size={22} />
+                <span>Add entry</span>
               </button>
             )}
           <TransactionDetails
@@ -1782,17 +1781,19 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
           </Dialog>
         </WorkspaceSidebar.Shell>
       </div>
-      <TransactionEditor
-        open={editorOpen}
-        onOpenChange={setEditorOpen}
-        transaction={editing}
-        onSave={save}
-        busy={persist.isPending}
-        configuration={configuration}
-        taxonomy={taxonomy}
-        readOnly={!writesAvailable || !!error}
-        onCloseAutoFocus={restoreEntryFocus}
-      />
+      {editorOpen && (
+        <TransactionEditor
+          open={editorOpen}
+          onOpenChange={setEditorOpen}
+          transaction={editing}
+          onSave={save}
+          busy={persist.isPending}
+          configuration={configuration}
+          taxonomy={taxonomy}
+          readOnly={!writesAvailable || !!error}
+          onCloseAutoFocus={restoreEntryFocus}
+        />
+      )}
     </>
   );
 }
@@ -1884,6 +1885,22 @@ function CashFlow({
           <ChevronDown size={12} />
         </label>
       </div>
+      <section
+        className="chart-summary"
+        aria-label="Selected reporting month totals"
+      >
+        <p>{monthLabel(month)} · recorded activity</p>
+        <dl>
+          <div>
+            <dt>Income</dt>
+            <dd>{money(income)}</dd>
+          </div>
+          <div>
+            <dt>Expenses</dt>
+            <dd>{money(expense)}</dd>
+          </div>
+        </dl>
+      </section>
       <div className="cashflow-legend">
         <span>
           <i style={{ background: "var(--chart-income, #267d62)" }} />
@@ -2038,43 +2055,62 @@ function Donut({
         ))}
       </svg>
       <div className="donut-label">
-        <span>TOTAL SPENT</span>
+        <span>Total spent</span>
         <strong>{money(total)}</strong>
         <small>This month</small>
       </div>
     </div>
   );
 }
-function SettingsPanel({
+function DemoAppDataPanel({
   viewer,
   reset,
   logout,
-  configure,
 }: {
-  configure: () => void;
   viewer: Viewer;
   reset: () => void;
   logout: () => void;
 }) {
+  const [recoveryError, setRecoveryError] = useState("");
+  async function exportRecovery() {
+    try {
+      const { recoveryBundle } = await import("@/lib/demo-workspace");
+      const url = URL.createObjectURL(
+        new Blob([recoveryBundle()], { type: "application/json" }),
+      );
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "raas-paisa-demo-recovery.json";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setRecoveryError("");
+    } catch (error) {
+      setRecoveryError(
+        error instanceof Error
+          ? error.message
+          : "Could not export recovery copies.",
+      );
+    }
+  }
   return (
     <div className="settings-grid">
-      <AppearanceSettings />
-      <section className="card settings-card setup-settings">
-        <span className="modal-icon">
-          <SlidersHorizontal size={23} aria-hidden="true" />
-        </span>
-        <h2>Categories & payment methods</h2>
+      <section className="card settings-card">
+        <h2>Demo data recovery</h2>
         <p className="settings-copy">
-          Set up your income and expense lists once. Return here whenever they
-          need a change.
+          Export retained browser-local copies before clearing data or resolving
+          a conflict. These plain-text financial records are sensitive; store
+          them privately. Exporting never restores or merges data.
         </p>
-        <Button variant="outline" onClick={configure}>
-          Manage categories & payment methods
-          <ArrowRight size={16} aria-hidden="true" />
+        <Button variant="outline" onClick={() => void exportRecovery()}>
+          Export recovery copies
         </Button>
+        {recoveryError && (
+          <p className="config-form-error" role="alert">
+            {recoveryError}
+          </p>
+        )}
       </section>
       <PwaSettings />
-      <AboutApp />
       <section className="card settings-card">
         <div className="card-heading">
           <div>
@@ -2134,8 +2170,9 @@ function SettingsPanel({
           details, not real credentials or sensitive financial records.
         </p>
         <div className="notice">
-          Real Supabase authentication, per-user access controls and cloud sync
-          are not enabled in this build.
+          This demo is not an authenticated account. The separate account area
+          requires its own online Supabase connection; demo data is never
+          uploaded automatically.
         </div>
         <Button variant="outline" onClick={reset}>
           <Sprout size={16} />

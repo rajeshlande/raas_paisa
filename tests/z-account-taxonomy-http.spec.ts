@@ -282,58 +282,37 @@ for (const width of [320, 390, 768, 1440])
         }),
       ).toBeVisible();
       const before = await finance(page);
+      const c = await upgrade(page.request);
+      const name = `Child ${width} ${theme}`;
+      c.configuration.expense.categories[0].subcategories!.push({
+        id: crypto.randomUUID(),
+        name,
+        active: true,
+        previousNames: [],
+      });
+      expect(
+        (
+          await page.request.patch("/api/finance/configuration", {
+            headers,
+            data: {
+              contractVersion: 2,
+              configuration: c.configuration,
+              revision: c.revision,
+            },
+          })
+        ).status(),
+      ).toBe(200);
+      await page.reload();
       await page
         .getByRole("button", { name: "Configuration", exact: true })
         .click();
       await expect(
-        page
-          .getByRole("region", {
-            name: "Account subcategory upgrade",
-            exact: true,
-          })
-          .or(
-            page.getByRole("region", {
-              name: "Account taxonomy configuration",
-              exact: true,
-            }),
-          ),
-      ).toBeVisible();
-      const upgradeButton = page.getByRole("button", {
-        name: "Enable account subcategories",
-        exact: true,
-      });
-      if (await upgradeButton.count()) {
-        await page
-          .getByRole("checkbox", {
-            name: "I understand that this upgrades only my online account and older clients must reload.",
-          })
-          .check();
-        await upgradeButton.click();
-      }
-      await expect(
-        page.getByRole("region", { name: "Account taxonomy configuration" }),
-      ).toBeVisible();
-      const parent = page.locator(".subcategory-manager").filter({
-        has: page.locator("summary", {
-          hasText: "Subcategories for Food & drinks",
-        }),
-      });
-      await parent.locator("summary").click();
-      await parent
-        .getByRole("button", {
-          name: "Add subcategory to Food & drinks",
+        page.getByRole("region", {
+          name: "Payment methods configuration",
           exact: true,
-        })
-        .click();
-      const name = `Child ${width} ${theme}`;
-      await page
-        .getByRole("textbox", { name: "Subcategory name", exact: true })
-        .fill(name);
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: "Add subcategory", exact: true })
-        .click();
-      await expect(parent.getByText(name, { exact: true })).toBeVisible();
+        }),
+      ).toBeVisible();
+      await expect(page.locator(".subcategory-manager")).toHaveCount(0);
       async function scan(state: string) {
         expect(
           await page.evaluate(
@@ -473,36 +452,21 @@ test("P7 taxonomy account offline transaction save retains draft and never queue
   ).json();
   expect(rows.count).toBe(0);
 });
-test("P7 taxonomy configuration CAS failure keeps a child draft until explicit review", async ({
+test("account configuration CAS failure keeps a payment-method draft until explicit review", async ({
   page,
 }) => {
   await login(page.request, "alpha@example.test");
   await upgrade(page.request);
   await page.goto("/account");
-  await expect(
-    page.getByRole("heading", { name: "Account transactions", exact: true }),
-  ).toBeVisible();
   await page
     .getByRole("button", { name: "Configuration", exact: true })
     .click();
-  await expect(
-    page.getByRole("region", { name: "Account taxonomy configuration" }),
-  ).toBeVisible();
-  const parent = page.locator(".subcategory-manager").filter({
-    has: page.locator("summary", {
-      hasText: "Subcategories for Food & drinks",
-    }),
-  });
-  await parent.locator("summary").click();
-  await parent
-    .getByRole("button", {
-      name: "Add subcategory to Food & drinks",
-      exact: true,
-    })
+  await page
+    .getByRole("button", { name: "Add payment method", exact: true })
     .click();
   await page
-    .getByRole("textbox", { name: "Subcategory name", exact: true })
-    .fill("Unsent child draft");
+    .getByLabel("Payment method name", { exact: true })
+    .fill("Unsent method draft");
   const c = await configuration(page.request);
   expect(
     (
@@ -516,21 +480,16 @@ test("P7 taxonomy configuration CAS failure keeps a child draft until explicit r
       })
     ).status(),
   ).toBe(200);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Add subcategory", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Add method", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     "changed",
   );
   await expect(
-    page.getByRole("textbox", { name: "Subcategory name", exact: true }),
-  ).toHaveValue("Unsent child draft");
+    page.getByLabel("Payment method name", { exact: true }),
+  ).toHaveValue("Unsent method draft");
   expect(
-    (
-      await configuration(page.request)
-    ).configuration.expense.categories[0].subcategories!.some(
-      (c) => c.name === "Unsent child draft",
+    (await configuration(page.request)).configuration.expense.methods.some(
+      (entry) => entry.name === "Unsent method draft",
     ),
   ).toBe(false);
 });

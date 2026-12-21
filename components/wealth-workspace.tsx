@@ -712,6 +712,7 @@ function WealthForm({
         </p>
       )}
       <form
+        data-protect-draft
         noValidate
         onSubmit={(e) => {
           e.preventDefault();

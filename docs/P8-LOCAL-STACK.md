@@ -6,6 +6,8 @@
 
 **Application v0.12.2 · reviewed 7 December 2026.** The user explicitly selected the disposable-local-stack path after the v0.12.1 handoff. This follow-up supplies real local evidence previously missing; it does **not** authorize or certify a hosted environment. [IMPLEMENTATION-TRACKER.md](IMPLEMENTATION-TRACKER.md) owns current phase status. P8’s required external gates remain open.
 
+> Later local readiness follow-up: [P8 readiness review](P8-READINESS-REVIEW.md). The 19-stage result below is retained historical evidence, not a new stack run. The current sandbox lacks Docker/PostgreSQL executables and a Docker socket; types were not freshly regenerated in that review.
+
 ## Verified result
 
 - **19/19 real-stack stages pass** against the final production build, including real PostgreSQL/Auth/PostgREST, generated public types, separate-connection lock contention, concurrent supported writes and isolated logical restore.

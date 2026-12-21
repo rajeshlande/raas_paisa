@@ -87,7 +87,7 @@ async function open(page: Page) {
   await page.goto("/account");
   await page
     .getByRole("navigation", { name: "Account workspace" })
-    .getByRole("button", { name: "Wealth", exact: true })
+    .getByRole("button", { name: "Net worth", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "Refresh wealth", exact: true }),
@@ -838,3 +838,142 @@ for (const theme of ["light", "dark"])
       await expect(page.getByRole("table")).toBeVisible();
       await capture("trends");
     });
+
+test("account phone tabs and install help keep online-only boundaries explicit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page.request);
+  await page.goto("/account");
+  const nav = page.getByRole("navigation", {
+    name: "Account workspace",
+    exact: true,
+  });
+  await expect(nav).toBeVisible();
+  const bounds = await nav.boundingBox();
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(801);
+  expect(bounds!.y).toBeGreaterThan(700);
+  for (const button of await nav.getByRole("button").all()) {
+    const b = await button.boundingBox();
+    expect(b!.width).toBeGreaterThanOrEqual(44);
+    expect(b!.height).toBeGreaterThanOrEqual(44);
+  }
+  await nav.getByRole("button", { name: "Budgets", exact: true }).click();
+  await expect(
+    nav.getByRole("button", { name: "Budgets", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page
+    .getByRole("button", { name: "Install raas paisa", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "account workspace requires internet access",
+  );
+  await page.getByRole("button", { name: "Got it", exact: true }).click();
+  await page.context().setOffline(true);
+  await expect(page.getByRole("status")).toContainText(
+    "Account data needs a connection",
+  );
+  await expect(
+    page.getByRole("button", { name: "Add transaction", exact: true }),
+  ).toBeDisabled();
+  await page.context().setOffline(false);
+});
+
+test("payment setup account merge is one guarded write and fails honestly", async ({
+  page,
+}) => {
+  await login(page.request);
+  const initial = await (
+    await page.request.get("/api/finance/configuration")
+  ).json();
+  console.log("Payment setup account fixture format", initial.contractVersion);
+  await page.goto("/account");
+  const demoBefore = await page.evaluate(() =>
+    JSON.stringify(
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith("raas_paisa_demo"))
+        .map((key) => [key, localStorage.getItem(key)]),
+    ),
+  );
+  await page
+    .getByRole("navigation", { name: "Account workspace" })
+    .getByRole("button", { name: "Configuration", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", {
+      name: "Payment methods configuration",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Review 21-method setup", exact: true })
+    .click();
+  const { paymentSetupPreview } = await import("../lib/payment-methods");
+  const missing = paymentSetupPreview(
+    initial.configuration.expense.methods,
+  ).filter((entry) => entry.add).length;
+  expect(missing).toBeGreaterThan(0);
+  let reject = true,
+    writes = 0;
+  await page.route("**/api/finance/configuration", async (route) => {
+    if (route.request().method() === "PATCH") {
+      writes++;
+      if (reject) {
+        reject = false;
+        await route.fulfill({
+          status: 409,
+          json: { error: "Configuration changed; reload before retrying." },
+        });
+        return;
+      }
+    }
+    await route.continue();
+  });
+  await page
+    .getByRole("button", {
+      name: `Add ${missing} missing methods`,
+      exact: true,
+    })
+    .click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "Configuration changed",
+  );
+  const failed = await (
+    await page.request.get("/api/finance/configuration")
+  ).json();
+  expect(failed).toEqual(initial);
+  await page
+    .getByRole("button", {
+      name: `Add ${missing} missing methods`,
+      exact: true,
+    })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(writes).toBe(2);
+  const after = await (
+    await page.request.get("/api/finance/configuration")
+  ).json();
+  expect(after.contractVersion).toBe(initial.contractVersion);
+  expect(after.configuration.expense.methods).toHaveLength(
+    initial.configuration.expense.methods.length + missing,
+  );
+  expect(after.configuration.expense.categories).toEqual(
+    initial.configuration.expense.categories,
+  );
+  expect(after.configuration.income).toEqual(initial.configuration.income);
+  for (const entry of initial.configuration.expense.methods)
+    expect(
+      after.configuration.expense.methods.find(
+        (item: any) => item.id === entry.id,
+      ),
+    ).toEqual(entry);
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify(
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith("raas_paisa_demo"))
+          .map((key) => [key, localStorage.getItem(key)]),
+      ),
+    ),
+  ).toBe(demoBefore);
+});

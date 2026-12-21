@@ -558,6 +558,7 @@ function BudgetForm({
         </div>
       )}
       <form
+        data-protect-draft
         onSubmit={(e) => {
           e.preventDefault();
           void submit("save");

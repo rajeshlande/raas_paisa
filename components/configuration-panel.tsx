@@ -1,18 +1,13 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Archive,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Check,
   CreditCard,
-  FolderOpen,
   Pencil,
   Plus,
+  Archive,
   RotateCcw,
-  ShieldCheck,
-  SlidersHorizontal,
   Trash2,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,102 +24,161 @@ import {
   type TransactionType,
   usageCount,
 } from "@/lib/configuration";
-import { type Transaction } from "@/lib/data";
+import type { Transaction } from "@/lib/data";
+import {
+  paymentSetupPreview,
+  paymentMethodsFingerprint,
+} from "@/lib/payment-methods";
 
-type Editor = { kind: ConfigKind; entry: ConfigEntry | null };
+type Action = {
+  kind: "add" | "rename" | "archive" | "restore" | "delete";
+  entry: ConfigEntry | null;
+};
 export default function ConfigurationPanel({
   config,
   transactions,
   onChange,
   busy,
   unavailable,
-  storageNotice = "Local demo configuration is saved in this browser and shared across demo logins, just like your transactions.",
+  storageNotice = "Saved in this browser for the offline demo. No bank accounts or payment services are connected.",
   getUsage,
   onBegin,
-  renderChildren,
   validateChange,
 }: {
-  storageNotice?: string;
-  onBegin?: () => void;
-  validateChange?: (change: ConfigChange) => Promise<void>;
-  renderChildren?: (
-    entry: ConfigEntry,
-    archived: boolean,
-  ) => import("react").ReactNode;
-  getUsage?: (
-    entry: ConfigEntry,
-    type: TransactionType,
-    kind: ConfigKind,
-  ) => number;
   config: Configuration;
   transactions: Transaction[];
   onChange: (change: ConfigChange) => Promise<void>;
   busy: boolean;
   unavailable: boolean;
+  storageNotice?: string;
+  getUsage?: (
+    entry: ConfigEntry,
+    type: TransactionType,
+    kind: ConfigKind,
+  ) => number;
+  onBegin?: () => void;
+  validateChange?: (change: ConfigChange) => Promise<void>;
 }) {
   const [type, setType] = useState<TransactionType>("expense");
-  const [editor, setEditor] = useState<Editor | null>(null);
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
   const [archived, setArchived] = useState(false);
-  const [confirm, setConfirm] = useState<{
-    kind: ConfigKind;
-    entry: ConfigEntry;
-    action: "archive" | "delete";
-  } | null>(null);
+  const [editor, setEditor] = useState<Action | null>(null);
+  const [name, setName] = useState("");
+  const [review, setReview] = useState(false);
+  const [reviewEntries, setReviewEntries] = useState<ConfigEntry[] | null>(
+    null,
+  );
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [working, setWorking] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState("");
+  const inFlight = useRef(false);
+  const entries = config[type].methods;
+  const reviewed = reviewEntries ?? entries;
+  const preview = paymentSetupPreview(reviewed);
+  const missing = preview.filter((item) => item.add).length;
+  const active = entries.filter((entry) => entry.active).length;
+  const query = search.trim().toLocaleLowerCase("en-IN");
+  const shown = entries.filter(
+    (entry) =>
+      (archived || entry.active) &&
+      (!query ||
+        [entry.name, ...entry.previousNames].some((value) =>
+          value.toLocaleLowerCase("en-IN").includes(query),
+        )),
+  );
+  const locked = busy || unavailable || working;
   useEffect(() => {
-    if (!editor || !validateChange) {
+    if (
+      !editor ||
+      !["add", "rename"].includes(editor.kind) ||
+      !validateChange
+    ) {
       setChecking(false);
-      setValidationError(null);
+      setValidationError("");
       return;
     }
-    let active = true;
+    let current = true;
     setChecking(true);
     void validateChange({
       type,
-      kind: editor.kind,
-      action: editor.entry ? "rename" : "add",
+      kind: "methods",
+      action: editor.kind,
       id: editor.entry?.id,
       name,
     }).then(
       () => {
-        if (active) {
+        if (current) {
           setChecking(false);
-          setValidationError(null);
+          setValidationError("");
         }
       },
       (e: unknown) => {
-        if (active) {
+        if (current) {
           setChecking(false);
           setValidationError(
-            e instanceof Error ? e.message : "Invalid configuration change.",
+            e instanceof Error ? e.message : "Invalid payment method.",
           );
         }
       },
     );
     return () => {
-      active = false;
+      current = false;
     };
-  }, [editor, type, name, validateChange, config]);
-  function open(kind: ConfigKind, entry: ConfigEntry | null) {
+  }, [editor, name, type, config, validateChange]);
+  function begin(action: Action) {
     onBegin?.();
-    setName(entry?.name || "");
+    setName(action.entry?.name ?? "");
+    setEditor(action);
     setError("");
-    setEditor({ kind, entry });
+    setNotice("");
   }
-  async function run(change: ConfigChange) {
+  async function save(change: ConfigChange, success: string) {
+    if (locked || inFlight.current) return;
+    inFlight.current = true;
+    setWorking(true);
+    setError("");
+    setNotice("");
     try {
+      await validateChange?.(change);
       await onChange(change);
-      return true;
+      setEditor(null);
+      setReview(false);
+      setNotice(success);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save this option.");
-      return false;
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Could not save payment methods. Your draft has been kept.",
+      );
+    } finally {
+      inFlight.current = false;
+      setWorking(false);
     }
   }
+  function usage(entry: ConfigEntry) {
+    return getUsage
+      ? getUsage(entry, type, "methods")
+      : usageCount(entry, type, "methods", transactions);
+  }
   return (
-    <div className="configuration-screen">
+    <section
+      className="configuration-screen payment-methods-screen"
+      aria-label="Payment methods configuration"
+    >
+      <header className="payment-intro">
+        <span className="soft-icon">
+          <CreditCard size={22} aria-hidden="true" />
+        </span>
+        <div>
+          <h2>Payment Methods List</h2>
+          <p>
+            Choose how you record a payment. Add your own methods, edit names or
+            remove unused options.
+          </p>
+        </div>
+      </header>
       <div className="configuration-topline">
         <div
           className="config-type-tabs"
@@ -134,321 +188,342 @@ export default function ConfigurationPanel({
           {(["expense", "income"] as const).map((value) => (
             <button
               key={value}
-              aria-pressed={type === value}
               className={type === value ? "selected" : ""}
+              aria-pressed={type === value}
+              disabled={working}
               onClick={() => {
                 setType(value);
+                setSearch("");
                 setError("");
+                setNotice("");
               }}
             >
-              {value === "income" ? (
-                <ArrowDownLeft size={16} />
-              ) : (
-                <ArrowUpRight size={16} />
-              )}{" "}
-              {value === "income" ? "Income" : "Expense"}
+              {value === "expense" ? "Expense" : "Income"}
             </button>
           ))}
         </div>
+        <p>
+          Active saved list: {active} active · {entries.length - active}{" "}
+          archived · {entries.length}/100 retained
+        </p>
+      </div>
+      <div className="payment-setup card">
+        <div>
+          <h3>Start with 21 Indian payment methods</h3>
+          <p>
+            UPI, cards, bank transfers, cash and more. Review before adding
+            missing names to your {type} list. Previewing does not save them.
+            Your existing methods stay intact; only confirmed active names
+            appear in Add transaction.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          disabled={locked}
+          onClick={() => {
+            onBegin?.();
+            setError("");
+            setNotice("");
+            setReviewEntries(structuredClone(entries));
+            setReview(true);
+          }}
+        >
+          Review 21-method setup
+        </Button>
+      </div>
+      {unavailable && (
+        <p className="error-banner" role="alert">
+          Saved configuration or transaction data is unavailable, or editing is
+          read-only. Changes are disabled; no saved data has been replaced.
+        </p>
+      )}
+      {error && !editor && !review && (
+        <p className="config-form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="payment-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <div className="payment-toolbar">
+        <label className="payment-search">
+          <Search size={18} aria-hidden="true" />
+          <span className="sr-only">Search payment methods</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search payment methods"
+          />
+        </label>
         <label className="archive-toggle">
           <input
             type="checkbox"
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
           />
-          Show archived options
+          Show archived methods
         </label>
+        <Button
+          disabled={locked}
+          onClick={() => begin({ kind: "add", entry: null })}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Add payment method
+        </Button>
       </div>
-      <div className="configuration-callout">
-        <span className="soft-icon">
-          <SlidersHorizontal size={18} />
-        </span>
-        <div>
-          <strong>A setup that fits your everyday.</strong>
-          <p>
-            Manage {type} categories and payment methods independently. Changes
-            appear in transaction forms right away.
-          </p>
-        </div>
-      </div>
-      {unavailable && (
-        <div className="error-banner" role="alert">
-          Configuration or transaction data is unavailable. Changes are disabled
-          to protect your existing entries. No saved data has been replaced.
-        </div>
-      )}
-      {error && !editor && !confirm && (
-        <div className="config-form-error" role="alert">
-          {error}
-        </div>
-      )}
-      <div className="configuration-grid">
-        {(["categories", "methods"] as const).map((kind) => {
-          const entries = config[type][kind];
-          const shown = entries.filter((e) => archived || e.active);
-          const active = entries.filter((e) => e.active).length;
-          return (
-            <section
-              className="card configuration-card"
-              key={kind}
-              aria-label={`${type} ${kind === "categories" ? "categories" : "payment methods"}`}
+      <div className="card payment-list">
+        <p className="config-match-count" role="status">
+          {shown.length} payment methods shown ·{" "}
+          {type === "expense" ? "Expense" : "Income"} only
+        </p>
+        {!shown.length && (
+          <div className="config-empty-state">
+            <p>
+              No payment methods match. Clear the search or show archived
+              methods.
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                setArchived(false);
+              }}
             >
-              <div className="config-card-header">
-                <div className="config-card-title">
-                  <span className="config-section-icon">
-                    {kind === "categories" ? (
-                      <FolderOpen size={20} />
-                    ) : (
-                      <CreditCard size={20} />
-                    )}
+              Clear method search
+            </Button>
+          </div>
+        )}
+        <ul className="payment-rows">
+          {shown.map((entry) => {
+            const uses = usage(entry),
+              last = entry.active && active === 1;
+            return (
+              <li
+                key={entry.id}
+                data-config-name={entry.name}
+                className={entry.active ? "" : "config-archived"}
+              >
+                <div className="payment-name">
+                  <strong>{entry.name}</strong>
+                  <span>
+                    {entry.active ? "Active" : "Archived"} ·{" "}
+                    {uses
+                      ? `${uses} recorded transaction${uses === 1 ? "" : "s"}`
+                      : "Not used yet"}
+                    {entry.previousNames.length
+                      ? " · Has historical labels"
+                      : ""}
                   </span>
-                  <div>
-                    <h2>
-                      {kind === "categories" ? "Categories" : "Payment methods"}
-                      <span className="count-tag">{active}</span>
-                    </h2>
-                    <p>
-                      {kind === "categories"
-                        ? "Give every entry a little context."
-                        : "Keep track of how your money moves."}
-                    </p>
-                  </div>
+                  {uses > 0 && (
+                    <small>Used methods can be archived, not deleted.</small>
+                  )}
+                  {last && (
+                    <small>Keep at least one active payment method.</small>
+                  )}
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={unavailable || busy}
-                  onClick={() => open(kind, null)}
-                  aria-label={
-                    kind === "categories"
-                      ? "Add category"
-                      : "Add payment method"
-                  }
-                >
-                  <Plus size={15} />
-                  Add
-                </Button>
-              </div>
-              <div className="config-list-heading">
-                <span>NAME</span>
-                <span>STATUS & ACTIONS</span>
-              </div>
-              <div className="config-list">
-                {shown.map((entry) => {
-                  const uses = getUsage
-                    ? getUsage(entry, type, kind)
-                    : usageCount(entry, type, kind, transactions);
-                  const last = entry.active && active === 1;
-                  return (
-                    <div
-                      className={`config-option ${entry.active ? "" : "config-archived"}`}
-                      key={entry.id}
-                      data-config-name={entry.name}
-                    >
-                      <div className="config-option-name">
-                        <span className="config-option-dot" />
-                        <span>
-                          <strong>{entry.name}</strong>
-                          <small>
-                            {uses
-                              ? `${uses} recorded transaction${uses === 1 ? "" : "s"}`
-                              : "Not used yet"}
-                            {entry.previousNames.length > 0 &&
-                              " · Has historical labels"}
-                          </small>
-                        </span>
-                      </div>
-                      <div className="config-option-actions">
-                        <span
-                          className={`config-status ${entry.active ? "" : "is-archived"}`}
-                        >
-                          {entry.active ? "Active" : "Archived"}
-                        </span>
-                        <button
-                          className="icon-button"
-                          title="Rename option"
-                          aria-label={`Rename ${entry.name}`}
-                          disabled={busy || unavailable}
-                          onClick={() => open(kind, entry)}
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        {entry.active ? (
-                          <button
-                            className="icon-button"
-                            title={
-                              last
-                                ? "Keep at least one active option"
-                                : "Archive for future entries"
-                            }
-                            aria-label={`Archive ${entry.name}`}
-                            disabled={busy || unavailable || last}
-                            onClick={() => {
-                              onBegin?.();
-                              setError("");
-                              setConfirm({ kind, entry, action: "archive" });
-                            }}
-                          >
-                            <Archive size={15} />
-                          </button>
-                        ) : (
-                          <button
-                            className="icon-button"
-                            title="Restore option"
-                            aria-label={`Restore ${entry.name}`}
-                            disabled={busy || unavailable}
-                            onClick={() => {
-                              onBegin?.();
-                              setError("");
-                              void run({
-                                type,
-                                kind,
-                                id: entry.id,
-                                action: "restore",
-                              });
-                            }}
-                          >
-                            <RotateCcw size={15} />
-                          </button>
-                        )}
-                        <button
-                          className="icon-button config-delete"
-                          title={
-                            uses
-                              ? "Used by recorded transactions; archive instead"
-                              : last
-                                ? "Keep at least one active option"
-                                : "Delete unused option"
-                          }
-                          aria-label={`Delete ${entry.name}`}
-                          disabled={
-                            busy ||
-                            unavailable ||
-                            uses > 0 ||
-                            last ||
-                            !!entry.subcategories?.length
-                          }
-                          onClick={() => {
-                            onBegin?.();
-                            setError("");
-                            setConfirm({ kind, entry, action: "delete" });
-                          }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                      {type === "expense" &&
-                        kind === "categories" &&
-                        renderChildren?.(entry, archived)}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="config-card-footer">
-                <span>
-                  <Check size={12} /> {active} active ·{" "}
-                  {entries.length - active} archived
-                </span>
-                <span>{type === "income" ? "Income" : "Expense"} only</span>
-              </div>
-            </section>
-          );
-        })}
+                <div className="payment-actions">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={locked}
+                    aria-label={`Edit payment method ${entry.name}`}
+                    onClick={() => begin({ kind: "rename", entry })}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={locked || last}
+                    aria-label={`${entry.active ? "Archive" : "Restore"} payment method ${entry.name}`}
+                    onClick={() =>
+                      begin({
+                        kind: entry.active ? "archive" : "restore",
+                        entry,
+                      })
+                    }
+                  >
+                    {entry.active ? (
+                      <Archive size={14} aria-hidden="true" />
+                    ) : (
+                      <RotateCcw size={14} aria-hidden="true" />
+                    )}
+                    {entry.active ? "Archive" : "Restore"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={locked || uses > 0 || last}
+                    aria-label={`Delete payment method ${entry.name}`}
+                    onClick={() => begin({ kind: "delete", entry })}
+                  >
+                    <Trash2 size={14} aria-hidden="true" />
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <div className="configuration-history-note">
-        <ShieldCheck size={19} />
-        <div>
-          <strong>Your history stays your history.</strong>
+      <footer className="payment-footnote">
+        <p>{storageNotice}</p>
+        <p>
+          Method names are labels only—not payment processing, credit, EMI/BNPL
+          accounting or Aadhaar services. Income and Expense lists are
+          independent. Manage categories and optional subcategories in the
+          Categories section. Recorded transaction labels stay unchanged.
+        </p>
+      </footer>
+      <Dialog
+        open={review}
+        onOpenChange={(value) => {
+          if (!working && !busy) {
+            setReview(value);
+            setError("");
+          }
+        }}
+      >
+        <DialogContent className="payment-review">
+          <DialogTitle>Review Indian payment methods</DialogTitle>
+          <DialogDescription>
+            Add missing names to the {type} list in one save. Existing, archived
+            and historical names stay unchanged; categories and transactions are
+            not modified.
+          </DialogDescription>
           <p>
-            Renaming an option updates future choices, not old transaction
-            labels. Archive used options to hide them from new entries; you can
-            still keep their original labels when editing existing records. Only
-            unused options can be deleted. At least one active option is
-            required per list.
+            {missing} to add · {21 - missing} already kept or reserved ·{" "}
+            {reviewed.length + missing}/100 retained after setup
           </p>
-          <small>{storageNotice}</small>
-        </div>
-      </div>
+          <ol
+            className="payment-preset-list"
+            tabIndex={0}
+            aria-label="Indian payment methods to review"
+          >
+            {preview.map((item) => (
+              <li key={item.name}>
+                <strong>{item.name}</strong>
+                <span>{item.status}</span>
+              </li>
+            ))}
+          </ol>
+          {reviewed.length + missing > 100 && (
+            <p className="config-form-error" role="alert">
+              Setup would exceed 100 retained methods. Nothing will be added.
+            </p>
+          )}
+          {error && (
+            <p className="config-form-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="modal-actions">
+            <Button
+              variant="outline"
+              disabled={working || busy}
+              onClick={() => {
+                setReview(false);
+                setError("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={locked || !missing || reviewed.length + missing > 100}
+              onClick={() =>
+                void save(
+                  {
+                    type,
+                    kind: "methods",
+                    action: "merge_payment_defaults",
+                    expectedMethods: paymentMethodsFingerprint(reviewed),
+                  },
+                  `Added ${missing} missing payment methods to the ${type} list.`,
+                )
+              }
+            >
+              {working ? "Saving…" : `Add ${missing} missing methods`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={!!editor}
         onOpenChange={(value) => {
-          if (!value && !busy) {
+          if (!value && !working && !busy) {
             setEditor(null);
             setError("");
           }
         }}
       >
-        <DialogContent>
-          <span className="modal-icon">
-            {editor?.kind === "categories" ? (
-              <FolderOpen size={24} />
-            ) : (
-              <CreditCard size={24} />
-            )}
-          </span>
+        <DialogContent className="payment-editor">
           <DialogTitle>
-            {editor?.entry ? "Rename" : "Add"} {type}{" "}
-            {editor?.kind === "categories" ? "category" : "payment method"}
+            {editor?.kind === "add"
+              ? "Add payment method"
+              : editor?.kind === "rename"
+                ? "Edit payment method"
+                : `${editor?.kind === "delete" ? "Delete" : editor?.kind === "archive" ? "Archive" : "Restore"} payment method`}
           </DialogTitle>
           <DialogDescription>
-            {editor?.entry
-              ? "New transactions will use the new name. Recorded labels are kept unchanged."
-              : "Create an option for this transaction type. You can rename or archive it later."}
+            {editor?.kind === "delete"
+              ? `Permanently delete unused method “${editor.entry?.name}”? Used methods must be archived instead.`
+              : editor?.kind === "archive"
+                ? `Hide “${editor.entry?.name}” from new ${type} entries. Recorded transactions stay unchanged.`
+                : editor?.kind === "restore"
+                  ? `Make “${editor.entry?.name}” available for future ${type} entries.`
+                  : `For ${type} entries only. Renames change future choices, not recorded labels.`}
           </DialogDescription>
           <form
-            onSubmit={async (e) => {
+            data-protect-draft
+            onSubmit={(e) => {
               e.preventDefault();
               if (!editor || checking || validationError) return;
-              const ok = await run({
-                type,
-                kind: editor.kind,
-                action: editor.entry ? "rename" : "add",
-                id: editor.entry?.id,
-                name,
-              });
-              if (ok) {
-                setEditor(null);
-                setError("");
-              }
+              void save(
+                {
+                  type,
+                  kind: "methods",
+                  action: editor.kind,
+                  id: editor.entry?.id,
+                  name,
+                },
+                editor.kind === "add"
+                  ? "Payment method added."
+                  : editor.kind === "rename"
+                    ? "Payment method updated."
+                    : `Payment method ${editor.kind === "delete" ? "deleted" : editor.kind === "archive" ? "archived" : "restored"}.`,
+              );
             }}
           >
-            <label className="field-label">
-              Name
-              <input
-                aria-label="Option name"
-                maxLength={50}
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  setError("");
-                }}
-                autoFocus
-                placeholder={
-                  editor?.kind === "categories"
-                    ? "e.g. Education"
-                    : "e.g. Digital wallet"
-                }
-              />
-            </label>
+            {(editor?.kind === "add" || editor?.kind === "rename") && (
+              <label className="field-label">
+                Payment method name
+                <input
+                  maxLength={50}
+                  value={name}
+                  disabled={locked}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+            )}
+            {validationError && name.trim() && (
+              <p className="config-form-error" role="alert">
+                {validationError}
+              </p>
+            )}
             {error && (
               <p className="config-form-error" role="alert">
                 {error}
               </p>
             )}
-            {!!name.trim() && validationError && (
-              <p role="alert" className="config-form-error">
-                {validationError}
-              </p>
-            )}
-            <div className="config-form-hint">
-              Names must be unique within this {type} list. Historical names
-              stay reserved.
-            </div>
             <div className="modal-actions">
               <Button
-                variant="outline"
                 type="button"
-                disabled={busy}
+                variant="outline"
+                disabled={busy || working}
                 onClick={() => {
                   setEditor(null);
                   setError("");
@@ -458,81 +533,25 @@ export default function ConfigurationPanel({
               </Button>
               <Button
                 type="submit"
-                disabled={busy || checking || !!validationError}
+                variant={editor?.kind === "delete" ? "danger" : "default"}
+                disabled={locked || checking || !!validationError}
               >
-                {busy ? "Saving…" : editor?.entry ? "Save name" : "Add option"}
-                <Check size={15} />
+                {working
+                  ? "Saving…"
+                  : editor?.kind === "add"
+                    ? "Add method"
+                    : editor?.kind === "rename"
+                      ? "Save method name"
+                      : editor?.kind === "delete"
+                        ? "Delete method"
+                        : editor?.kind === "archive"
+                          ? "Archive method"
+                          : "Restore method"}
               </Button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={!!confirm}
-        onOpenChange={(value) => {
-          if (!value && !busy) {
-            setConfirm(null);
-            setError("");
-          }
-        }}
-      >
-        <DialogContent>
-          <span className="modal-icon">
-            {confirm?.action === "archive" ? (
-              <Archive size={23} />
-            ) : (
-              <Trash2 size={23} />
-            )}
-          </span>
-          <DialogTitle>
-            {confirm?.action === "archive" ? "Archive" : "Delete"} “
-            {confirm?.entry.name}”?
-          </DialogTitle>
-          <DialogDescription>
-            {confirm?.action === "archive"
-              ? "This option will be hidden from new transactions. Existing records keep their label, and you can restore the option any time."
-              : "This unused option will be permanently removed from this list. Existing transactions will not be changed."}
-          </DialogDescription>
-          {error && (
-            <p className="config-form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="modal-actions">
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => {
-                setConfirm(null);
-                setError("");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant={confirm?.action === "delete" ? "danger" : "default"}
-              disabled={busy}
-              onClick={async () => {
-                if (!confirm) return;
-                const ok = await run({
-                  type,
-                  kind: confirm.kind,
-                  action: confirm.action,
-                  id: confirm.entry.id,
-                });
-                if (ok) {
-                  setConfirm(null);
-                  setError("");
-                }
-              }}
-            >
-              {confirm?.action === "archive"
-                ? "Archive option"
-                : "Delete option"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+    </section>
   );
 }

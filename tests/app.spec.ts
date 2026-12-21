@@ -25,7 +25,9 @@ test("signup, validation, logout and simulated password-reset screens", async ({
     .getByRole("button", { name: "Create demo account", exact: true })
     .click();
   await expect(page).toHaveURL(/dashboard/);
-  await expect(page.getByText("Welcome back, Test.")).toBeVisible();
+  await expect(
+    page.getByText("Your recorded income and expenses, in one place."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(page).toHaveURL(/login/);
   await page
@@ -69,9 +71,7 @@ test("add, edit, filter, export, persistence and delete", async ({ page }) => {
   await dialog
     .getByRole("button", { name: "Add transaction", exact: true })
     .click();
-  await expect(
-    dialog.getByText("Add a description", { exact: false }),
-  ).toBeVisible();
+  await expect(dialog.locator("#entry-title-error")).toBeVisible();
   await dialog.getByLabel("Description", { exact: true }).fill("Test coffee");
   await dialog.getByLabel("Amount (INR)").fill("123.45");
   await dialog.getByLabel("Date", { exact: true }).fill("2026-12-07");
@@ -135,7 +135,9 @@ test("month filters, category filters and insight calculations", async ({
   await expect(
     page.getByRole("heading", { name: "The details behind your spending" }),
   ).toBeVisible();
-  await page.getByLabel("Reporting month").selectOption("2026-11");
+  await page
+    .getByLabel("Reporting month", { exact: true })
+    .selectOption("2026-11");
   await expect(
     page
       .locator(".stat-card")

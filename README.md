@@ -8,6 +8,10 @@ All project guides and phase notes are organized in **[docs/](docs/README.md)**.
 
 A responsive, India-first income and expense tracker with a calm light interface. Includes the **browser-local demo** and a separate **integration-ready Supabase account area**. The preview is not connected to a live project or deployed as a financial service.
 
+## Mobile-first PWA
+
+The pocket-ledger UI is designed for iOS/Android phone browsers with larger touch controls, readable system text, home-screen installation help and separate demo/account connectivity rules. See [mobile PWA guide and manual-device checklist](docs/MOBILE-PWA.md) and the [audit/specification](docs/specs/001-mobile-first-pwa/research.md). Browser emulation is not physical-device certification.
+
 ## Integrated verification
 
 Local v0.12.2 disposable real-Supabase verification and generated types: [P8-LOCAL-STACK.md](docs/P8-LOCAL-STACK.md). Earlier cross-feature/recovery handoff: [P8-ACCEPTANCE.md](docs/P8-ACCEPTANCE.md). See [IMPLEMENTATION-TRACKER.md](docs/IMPLEMENTATION-TRACKER.md) for current status and unresolved hosted/email, security, intended-environment recovery and device gates. No production certification.
@@ -26,7 +30,7 @@ Open the running website and choose **Explore the demo**. The signup and login f
 - **Manual net worth** in the offline demo: asset/liability items, dated balances, current/as-of totals, completed month-end trends, browsable valuation/correction revisions and explicit zero-balance closure. See [P6-HISTORY.md](docs/P6-HISTORY.md).
 - Add/edit/delete transactions with income/expense categories, validated calendar dates, payment methods and notes. Money is stored as integer paise; decimal input is converted without floating-point multiplication.
 - Search, month/type/category filters, transaction list, insights, CSV export, confirmations, toasts, settings, sample-data reset and mobile navigation.
-- **Configuration** in the sidebar: independently manage income and expense categories and payment methods. Add/rename/archive/restore options; delete unused options. Active configured choices feed transaction forms immediately and persist in this browser.
+- **Configuration:** payment methods and categories/optional subcategories; **Settings:** appearance, app/data and About. All financial changes retain explicit saves and history safeguards.
 - **Mobile-first refinements:** four-tab bottom navigation (Home / Activity / Insights / Settings), quick-add button, transaction cards, safe-area spacing, larger touch targets and full-page transaction forms.
 - **Progressive Web App:** standalone manifest, app/maskable/Apple icons, install instructions, explicit update prompt and offline public shell.
 - Buttons and accessible Radix Dialog primitives in a local shadcn-style component structure. `components.json` is supplied for future shadcn CLI additions.
@@ -114,7 +118,7 @@ Existing coverage includes offline reload/create/edit/configuration, cache polic
 
 ## Mobile and PWA
 
-- On phones, **Home / Activity / Insights / Settings** remain reachable from the bottom navigation. Infrequent setup lives under **Settings → Manage categories & payment methods**, with Configuration also retained in the navigation drawer/sidebar. The floating **+** opens the dedicated transaction entry screen; cards expose edit and delete actions without a horizontally scrolling table. Desktop uses a sortable table and a collapsible, labelled sidebar.
+- On phones, **Home / Activity / Insights / Settings** remain reachable from the bottom navigation. App setup lives under **Settings → Open app configuration**, with Configuration also retained in the navigation drawer/sidebar. The floating **+** opens the dedicated transaction entry screen; cards expose edit and delete actions without a horizontally scrolling table. Desktop uses a sortable table and a collapsible, labelled sidebar.
 - Open the production preview in a **separate browser tab** on HTTPS (localhost also works). Use the download/install icon or **Settings → Install raas paisa**. Chrome/Edge can show a native install prompt when eligible. On iPhone, Safari → Share → **Add to Home Screen**. Installation availability depends on browser/platform; embedded previews may not offer it.
 - Visit online first and wait for **Settings → Offline setup ready**. The initial worker downloads all current public app scripts/styles/icons and five anonymous demo shell routes atomically. You can then reload the dashboard and manage local entries and configuration offline. A new tab still uses the simulated demo login; real authentication is not provided.
 - An offline status notice makes the device-only behavior explicit. Network status uses the browser's online/offline signal, not a server connectivity guarantee. Unknown routes and query-bearing navigations use a minimal offline fallback instead of caching arbitrary pages. No offline CSV file is stored by the worker.
@@ -127,13 +131,30 @@ Existing coverage includes offline reload/create/edit/configuration, cache polic
 
 The service worker precaches **anonymous public demo HTML with credentials omitted**, immutable build assets, manifest/icons and the offline fallback. It never saves live navigation responses, financial records, API responses, POST requests, authorization-bearing requests or third-party content to Cache Storage. Browser-local records remain in localStorage, outside that cache. The backend follow-up adds an explicit network-only early return for `/account`, `/account/*` and `/api/*`, covered by a cache-boundary test. Account HTML and financial API responses are never cached or replaced by the demo shell. Re-review this boundary before changing routing, adding personalized demo HTML or enabling offline cloud data.
 
-## Configuration behavior
+## Configuration and Settings
 
-Income and expense each have their own category list and payment-method list; changing one does not modify the other. Names are trimmed, limited to 50 characters, and unique case-insensitively within their list, including names reserved by a renamed entry. Configuration has its own versioned local-storage key; existing transaction/session keys are unchanged.
+**Current navigation (v0.16.1): separate Configuration and Settings screens.** This explicit user correction supersedes the v0.16.0 five-section hub. Sidebar/drawer/account workspace navigation opens each screen; Settings also retains an **Open app configuration** shortcut.
 
-Recorded transactions keep label snapshots. Renaming changes future choices only; usage checks include all prior names of that configuration entry. Archived/renamed historical labels are available only when editing the original transaction in its original income/expense type, not as new transaction choices. Archive is reversible. Deletion is allowed only for unused options, and each list must retain at least one active option. The form and save boundary both validate current configuration. Configuration mutations reread saved data before applying guards. No cross-tab live synchronization or multi-user database isolation is claimed.
+### Configuration
 
-Sample transaction reset does not reset configuration. Malformed saved configuration fails closed: it is not silently replaced, and edits/new entries cannot be saved against invalid configuration. Configuration recovery/import UI is not provided yet; use a fresh demo browser context for a new workspace rather than overwriting data you want to preserve. There is no Supabase configuration synchronization in this local demo.
+Only two sections:
+
+- **Payment methods — How you pay and receive.** Initial section; exact21-name reviewed one-save setup, independent Income/Expense lists, search and custom add/edit/delete/archive/restore. Preview/cancel never writes. Existing/custom/archived IDs and historical aliases are preserved;100retained cap, stale-review/usage/last-active safeguards remain.
+- **Categories — Categories & optional subcategories.** Independent Income/Expense lists, custom CRUD/archive visibility/search, existing history/children/budget guards. Optional expense children require the existing reviewed compatibility upgrade; no automatic migration, starter children or third level. Category library stays on demand with explicit supported per-item activation, not bulk import/accounting implementation.
+
+### Settings
+
+Only three sections, defaulting to Appearance:
+
+- **Appearance — Light, dark or system.** Existing device-local theme preference; the entire labelled theme choice is an accessible native radio hit target.
+- **App & data — Workspace, install & data safety.** Existing identity, fixed INR/Asia-Kolkata defaults and install/offline information. Demo includes sensitive plain-text recovery export and the confirmed sample-transaction reset, not a new all-data wipe. Accounts show online-only boundaries without demo recovery/reset pretending to be account backups. Reporting defaults remain read-only.
+- **About — Version & release notes.** Loaded version/history, including offline demo access.
+
+Account workspaces have an explicit Settings destination; duplicate full Appearance/About header disclosures are removed. The compact theme/install shortcuts remain. Five account destinations fit a single phone bottom-bar row with existing44pxminimum targets. Financial-data load failure does not hide account Settings.
+
+Existing transaction records/labels/totals, category/child identities and method history remain. Switching sections never writes finance data. Invalid/quota/revision/conflict/offline-account errors preserve drafts and never report false success. Demo v1/v2 reuse locks/revisions; account v1/v2 reuse online full-configuration revision PATCH, never demo storage or an offline queue. Any compatibility upgrade requires explicit review/acknowledgement. No schema/API/dependency changes, bank/payment processing, credit/EMI/BNPL posting, mandate/Aadhaar service or automatic restore are enabled by these controls or labels.
+
+[Spec Kit requirements](docs/specs/006-settings-configuration-split/spec.md) · [implementation plan](docs/specs/006-settings-configuration-split/plan.md).
 
 ## Quality / standards pass
 
@@ -165,7 +186,7 @@ The entry screen has a labelled main landmark, one H1, device-theme support and 
 
 ## Versioning and changelog
 
-Current version: **0.9.0**. Open **Settings → About raas paisa → Release notes** to see the loaded version and release history, including offline. The account workspace has the same About section. Earlier `0.1.0` is recorded as an undated baseline, not an invented historical release date.
+Current version: **0.17.3**. Open **Settings → About raas paisa → Release notes** to see the loaded version and release history, including offline. The account workspace has the same About section. Earlier `0.1.0` is recorded as an undated baseline, not an invented historical release date.
 
 - `lib/release-history.json` holds shipped releases and pending Unreleased notes; `CHANGELOG.md` is generated with `npm run release:notes`.
 - `npm run release:check` validates version/lock/history/changelog agreement and runs before production builds.

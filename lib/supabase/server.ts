@@ -20,7 +20,7 @@ export async function serverSupabase(context: "route" | "render" = "route") {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (values) => {
-        // Server Components cannot write; proxy.ts refreshes before rendering them.
+        // Server Components cannot write; middleware.ts refreshes before rendering them.
         // Route Handlers can and do write all chunked/cleared cookies.
         try {
           values.forEach(({ name, value, options }) =>
@@ -28,7 +28,7 @@ export async function serverSupabase(context: "route" | "render" = "route") {
           );
         } catch (error) {
           if (context === "route") throw error;
-          // Read-only Server Component; refreshed by Proxy before rendering.
+          // Read-only Server Component; refreshed by Edge middleware before rendering.
         }
       },
     },

@@ -81,7 +81,7 @@ button svg {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   min-height: 40px;
   padding: 10px 15px;
   font-weight: 600;
@@ -678,7 +678,7 @@ button svg {
   gap: 8px;
   padding: 11px 8px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   margin-top: 32px;
   margin-bottom: 28px;
   font-size: 10px;
@@ -1013,7 +1013,7 @@ button svg {
   border-radius: 6px;
   color: var(--text-muted);
   font-size: 10px;
-  min-height: 38px;
+  min-height: var(--control-hit);
 }
 .month-picker select {
   border: none;
@@ -1033,7 +1033,7 @@ button svg {
 }
 .heading-actions > .btn {
   font-size: 10px;
-  min-height: 38px;
+  min-height: var(--control-hit);
   padding: 10px 12px;
   gap: 6px;
 }
@@ -1073,7 +1073,7 @@ button svg {
   height: 29px;
   width: 29px;
   border: 1px solid #ffffff17;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   background: #ffffff0d;
   color: #d7e6cc;
   display: flex;
@@ -1338,7 +1338,7 @@ button svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   border: 1px solid var(--line, #edf0e5);
 }
 .spending-body {
@@ -1932,7 +1932,7 @@ tr:last-child > td {
   padding: 14px;
   background: var(--surface-tint, #f4f7ec);
   border: 1px solid var(--line, #e7edda);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   font-size: 11px;
   color: var(--text-muted);
   line-height: 1.8;
@@ -2033,7 +2033,7 @@ tr:last-child > td {
   padding: 4px;
   border: 1px solid var(--line, #e9efdf);
   background: var(--surface-tint, #f7faf2);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   margin: 23px 0 20px;
 }
 .type-picker > button {
@@ -2625,7 +2625,7 @@ tr:last-child > td {
     justify-content: space-between;
   }
   .month-picker {
-    min-height: 38px;
+    min-height: var(--control-hit);
     padding: 10px 12px;
     flex: 1;
     max-width: 190px;
@@ -2640,7 +2640,7 @@ tr:last-child > td {
   }
   .heading-actions > .btn {
     font-size: 10px;
-    min-height: 38px;
+    min-height: var(--control-hit);
     padding: 10px 12px;
   }
   .stats-grid {
@@ -4279,7 +4279,7 @@ th {
   }
   .search-field {
     height: 43px;
-    border-radius: 7px;
+    border-radius: var(--radius-input);
   }
   .search-field input {
     font-size: 16px;
@@ -4417,7 +4417,7 @@ th {
   }
   .spending-footer button {
     min-width: 44px;
-    min-height: 38px;
+    min-height: var(--control-hit);
     align-items: center;
     justify-content: center;
   }
@@ -4974,7 +4974,7 @@ textarea::placeholder {
   gap: 9px;
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   border: 1px solid var(--line, #e1e7dd);
   background: var(--surface-subtle, #f8faf6);
   color: var(--text-muted, #53634e);
@@ -5019,7 +5019,7 @@ textarea::placeholder {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   padding: 10px 12px;
   cursor: pointer;
   color: var(--accent-text, #314d3b);
@@ -5155,7 +5155,7 @@ textarea::placeholder {
 .recovery-links a {
   min-height: 44px;
   border: 1px solid var(--line, #d6e1d0);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   padding: 13px 18px;
   background: var(--surface, white);
   color: var(--accent-text, #375336);
@@ -5314,7 +5314,7 @@ textarea::placeholder {
   border: 1px solid var(--line, #dce6d5);
   background: var(--surface, white);
   color: var(--accent-text, #375336);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   padding: 8px 28px 8px 10px;
   max-width: 100%;
   font-size: 12px;
@@ -5394,7 +5394,7 @@ textarea::placeholder {
   display: flex;
   gap: 9px;
   align-items: center;
-  min-height: 38px;
+  min-height: var(--control-hit);
   padding: 8px 10px;
   background: transparent;
   color: var(--accent-text, #375336);
@@ -5815,7 +5815,7 @@ textarea::placeholder {
   background: transparent;
   color: var(--text-muted, #53634e);
   padding: 8px 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   font-size: 13px;
 }
 .cloud-controls nav button.active {
@@ -5871,7 +5871,7 @@ textarea::placeholder {
 .cloud-month input {
   min-height: 44px;
   border: 1px solid var(--line, #dce6d5);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   padding: 9px 12px;
   background: var(--surface, white);
   color: var(--accent-text, #233b30);
@@ -6048,9 +6048,13 @@ textarea::placeholder {
 }
 .theme-options input {
   position: absolute;
+  inset: 0;
+  margin: 0;
   opacity: 0;
-  width: 1px;
-  height: 1px;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: pointer;
 }
 .theme-options span {
   display: flex;
@@ -6178,7 +6182,7 @@ textarea::placeholder {
 }
 .transaction-screen-intro > p:last-child {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--type-secondary);
   line-height: 1.7;
   margin: 0;
   max-width: 480px;
@@ -6191,7 +6195,7 @@ textarea::placeholder {
   background: var(--surface, #fff);
 }
 .transaction-screen .field-label {
-  font-size: 12px;
+  font-size: var(--type-secondary);
 }
 .transaction-screen input,
 .transaction-screen select {
@@ -6392,7 +6396,7 @@ textarea::placeholder {
   align-items: center;
   background: var(--surface, #fff);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-input);
 }
 .search-select-control:focus-within {
   border-color: var(--focus-ring);
@@ -6408,7 +6412,7 @@ textarea::placeholder {
   padding: 12px 40px 12px 34px;
   border: 0;
   background: transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-input);
   box-shadow: none;
   color: var(--text-strong);
   font-weight: 400;
@@ -6433,7 +6437,7 @@ textarea::placeholder {
   right: 0;
   top: 0;
   bottom: 0;
-  width: 40px;
+  width: var(--control-hit);
   color: var(--text-muted);
   background: transparent;
   border-radius: 6px;
@@ -6442,9 +6446,9 @@ textarea::placeholder {
   background: var(--mint);
 }
 .search-select-popup {
-  position: absolute;
+  position: relative;
   z-index: 35;
-  top: calc(100% + 6px);
+  margin-top: 6px;
   left: 0;
   right: 0;
   background: var(--surface, #fff);
@@ -6456,10 +6460,7 @@ textarea::placeholder {
   font-size: 13px;
   font-weight: 400;
 }
-.search-select-popup.opens-up {
-  top: auto;
-  bottom: calc(100% + 6px);
-}
+
 .search-select-caption {
   padding: 9px 8px;
   font-size: 11px;

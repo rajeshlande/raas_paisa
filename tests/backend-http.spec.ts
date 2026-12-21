@@ -312,10 +312,62 @@ for (const width of [390, 1440])
       .getByRole("button", { name: "Configuration", exact: true })
       .click();
     await expect(
-      page.getByText("Server and database guards recheck each change.", {
+      page.getByText("Saved to your online account only.", {
         exact: false,
       }),
     ).toBeVisible();
+    const before = await (
+      await page.request.get("/api/finance/configuration")
+    ).json();
+    expect(before.contractVersion ?? 1).toBe(1);
+    await page
+      .getByRole("button", { name: "Review 21-method setup", exact: true })
+      .click();
+    const review = page.getByRole("dialog");
+    await expect(review.getByRole("listitem")).toHaveCount(21);
+    if (width === 390) {
+      let writes = 0;
+      const count = (req: import("@playwright/test").Request) => {
+        if (
+          req.method() === "PATCH" &&
+          new URL(req.url()).pathname === "/api/finance/configuration"
+        )
+          writes++;
+      };
+      page.on("request", count);
+      await review
+        .getByRole("button", { name: /^Add \d+ missing methods$/ })
+        .click();
+      await expect(review).toHaveCount(0);
+      page.off("request", count);
+      expect(writes).toBe(1);
+      const after = await (
+        await page.request.get("/api/finance/configuration")
+      ).json();
+      expect(after.contractVersion ?? 1).toBe(1);
+      expect(after.configuration.income).toEqual(before.configuration.income);
+      expect(after.configuration.expense.categories).toEqual(
+        before.configuration.expense.categories,
+      );
+      expect(
+        after.configuration.expense.methods.some(
+          (entry: { name: string }) =>
+            entry.name === "Digital Rupee (e₹) – CBDC",
+        ),
+      ).toBe(true);
+    } else {
+      await expect(
+        review.getByRole("button", {
+          name: "Add 0 missing methods",
+          exact: true,
+        }),
+      ).toBeDisabled();
+      await review.getByRole("button", { name: "Cancel", exact: true }).click();
+      expect(
+        (await (await page.request.get("/api/finance/configuration")).json())
+          .configuration,
+      ).toEqual(before.configuration);
+    }
     await page.screenshot({
       path: `screenshots/backend-fixture-configuration-${width}.png`,
       fullPage: true,
@@ -398,13 +450,14 @@ test("configured account appearance is persistent and accessible in dark mode", 
     await page.setViewportSize({ width, height: 900 });
     if (width === 390) await loginPage(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    const aboutToggle = page.locator(".cloud-about > summary");
-    if (
-      !(await page
-        .locator(".cloud-about")
-        .evaluate((el) => (el as HTMLDetailsElement).open))
-    )
-      await aboutToggle.click();
+    await page
+      .getByRole("navigation", { name: "Account workspace", exact: true })
+      .getByRole("button", { name: "Settings", exact: true })
+      .click();
+    await page
+      .getByRole("navigation", { name: "Settings sections", exact: true })
+      .getByRole("button", { name: /^About/ })
+      .click();
     const about = page.getByRole("region", {
       name: "About raas paisa",
       exact: true,

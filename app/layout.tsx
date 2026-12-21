@@ -1,7 +1,10 @@
 import { ThemeProvider } from "@/components/theme-provider";
 import { PwaProvider } from "@/components/pwa-provider";
 import type { Metadata, Viewport } from "next";
+import "./design-tokens.css";
 import "./globals.css";
+import "./mobile-first.css";
+import "./ledger-system.css";
 export const metadata: Metadata = {
   title: "raas paisa — a clearer picture of your money",
   robots: { index: false, follow: false },
@@ -33,6 +36,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#176b52",
 };
 export default function RootLayout({

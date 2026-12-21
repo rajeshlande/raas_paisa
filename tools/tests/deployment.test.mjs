@@ -96,7 +96,7 @@ test("generated reports stay outside Git while CI retains downloadable artifacts
     "reports/cloudflare-smoke.json",
   ])
     assert.ok(workflow.includes(value));
-  assert.equal((workflow.match(/retention-days: 14/g) ?? []).length, 2);
+  assert.equal((workflow.match(/retention-days: 14/g) ?? []).length, 3);
 });
 
 test("generated screenshots stay outside Git but remain available as CI artifacts", async () => {
@@ -104,4 +104,18 @@ test("generated screenshots stay outside Git but remain available as CI artifact
     workflow = await readFile(".github/workflows/quality.yml", "utf8");
   assert.ok(ignore.split("\n").includes("/screenshots/"));
   assert.match(workflow, /path: \|[\s\S]*?screenshots\//);
+});
+
+test("quality jobs retain minifier/Edge build gates and configured local Worker smoke", async () => {
+  const workflow = await readFile(".github/workflows/quality.yml", "utf8");
+  assert.match(workflow, /npm run build\n\s+- run: npm run test:build-safety/);
+  assert.match(
+    workflow,
+    /npm run build:cloudflare -- --env staging\n\s+- run: npm run test:build-safety/,
+  );
+  assert.match(
+    workflow,
+    /npm run test:worker\n\s+- run: npm run test:worker:account/,
+  );
+  assert.match(workflow, /reports\/p8-remediation\/worker-account\.json/);
 });

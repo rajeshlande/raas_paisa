@@ -1,0 +1,224 @@
+/* Complete configuration hub: one home for the app's existing settings. */
+.hub-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.hub-heading h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.03em;
+  margin: 8px 0 12px;
+  color: var(--text-strong);
+}
+.hub-heading p,
+.category-configuration > header p {
+  color: var(--text-muted);
+  line-height: 1.7;
+  max-width: 70ch;
+}
+.hub-storage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  padding: 10px 14px;
+  color: var(--text-strong);
+  font-size: 12px;
+  background: var(--surface);
+}
+.hub-layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.hub-navigation {
+  display: grid;
+  gap: 8px;
+  position: sticky;
+  top: 20px;
+}
+.hub-navigation button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 64px;
+  border-radius: 12px;
+  padding: 12px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  white-space: normal;
+}
+.hub-navigation button[aria-pressed="true"] {
+  background: var(--surface-tint);
+  color: var(--text-strong);
+  border-color: var(--line);
+}
+.hub-navigation strong,
+.hub-navigation small {
+  display: block;
+  line-height: 1.5;
+}
+.hub-navigation strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.hub-navigation small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.hub-content {
+  min-width: 0;
+}
+.hub-content .settings-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hub-content .configuration-screen {
+  padding: 0;
+}
+.hub-fixed-defaults {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+.hub-category-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hub-category-row {
+  padding: 20px;
+  min-width: 0;
+}
+.hub-category-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.hub-category-main h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.hub-category-main p,
+.hub-category-main small {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.7;
+}
+.hub-category-main small {
+  display: block;
+}
+.hub-category-search {
+  flex: 1;
+  min-width: 0;
+}
+.hub-category-search input,
+.hub-editor input {
+  font-size: 16px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.configuration-hub button,
+.configuration-hub summary,
+.hub-editor button {
+  min-height: 44px;
+}
+.hub-library {
+  padding: 20px;
+  margin-top: 24px;
+  min-width: 0;
+}
+.hub-library > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.hub-compatibility {
+  margin-top: 20px;
+}
+.hub-editor .btn-outline {
+  color: var(--text-strong);
+}
+@media (max-width: 1100px) {
+  .hub-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hub-navigation {
+    position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hub-navigation button {
+    gap: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .hub-heading {
+    gap: 12px;
+  }
+  .hub-navigation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hub-navigation button {
+    min-width: 0;
+    padding: 10px;
+  }
+  .hub-navigation small {
+    display: none;
+  }
+  .hub-navigation strong {
+    font-size: 13px;
+  }
+  .hub-category-main .payment-actions {
+    width: 100%;
+  }
+  .hub-category-row {
+    padding: 16px;
+  }
+  .hub-fixed-defaults {
+    font-size: 12px;
+  }
+  .hub-content .payment-intro {
+    gap: 12px;
+  }
+  .hub-content .payment-intro h2 {
+    font-size: 22px;
+  }
+  .hub-content .settings-card {
+    min-width: 0;
+  }
+}
+.category-configuration .archive-toggle {
+  min-height: 44px;
+  gap: 10px;
+  padding: 4px;
+}
+.category-configuration .archive-toggle input {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .hub-category-search {
+    flex: 1 0 100%;
+  }
+}
+.settings-hub button,
+.settings-hub summary {
+  min-height: 44px;
+}

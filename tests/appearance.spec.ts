@@ -79,7 +79,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page
       .getByRole("button", {
-        name: "Manage categories & payment methods",
+        name: "Open app configuration",
         exact: true,
       })
       .click();
@@ -89,12 +89,12 @@ for (const width of [320, 390, 768, 1440]) {
         page.getByRole("button", { name: "Mobile settings", exact: true }),
       ).toHaveAttribute("aria-current", "page");
     await page
-      .getByRole("button", { name: "Add category", exact: true })
+      .getByRole("button", { name: "Add payment method", exact: true })
       .click();
     await expect(
       page.locator('[role="dialog"], [data-transaction-screen]'),
     ).toBeVisible();
-    await audit("category dialog");
+    await audit("payment method dialog");
     await page.keyboard.press("Escape");
     for (const section of ["insights", "transactions"]) {
       await page
@@ -165,7 +165,7 @@ test("theme preference is shared with account screens and survives offline reloa
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(
-    page.getByRole("heading", { name: "Recent transactions" }),
+    page.getByRole("region", { name: "Appearance settings", exact: true }),
   ).toBeVisible();
   await context.setOffline(false);
 });

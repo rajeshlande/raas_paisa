@@ -11,6 +11,154 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.17.3] — 2026-12-21
+
+### Added
+
+- Clean-fixture PWA build regression tests for offline-shell creation, stale-output replacement, missing-source failure and absence of unexpanded worker placeholders; run these gates in all quality jobs. The supplied 468-test CI log differs from the current workspace; no remote CI success or resolution of its separate obsolete-UI failures is claimed.
+
+### Fixed
+
+- Generate ignored public/offline.html from maintained pwa/offline.html during every production PWA build. A clean checkout previously generated a worker that required a missing precache page, preventing installation; an existing local file masked the defect. Preserve all-or-nothing precaching, private-route exclusions and financial data boundaries.
+
+## [0.17.2] — 2026-12-21
+
+### Added
+
+- Build-safety regression checks for patched minifier resolution, wrapper interoperability and compiled Edge account middleware; local configured-workerd fixture checks sign-in/SSR, stale and chunked cookie refresh, private caching, cross-origin rejection and logout. Wire these local gates into CI and prepare an explicitly unexecuted hosted/security/recovery/device acceptance worksheet.
+
+### Changed
+
+- Use the default-Edge middleware.ts compatibility convention for account session refresh rather than Next16 Node-only proxy.ts, removing use of the Cloudflare adapter experimental Node middleware path. Preserve refreshed request cookies, all response cookie writes, HttpOnly/SameSite/secure policies, getUser verification and private headers. Next warns that the middleware filename convention is deprecated; document this supported compatibility bridge and future migration requirement, not a warning-free or hosted-runtime certification.
+
+### Fixed
+
+- Resolve the Terser input-sourcemap advisory with a narrowly scoped @node-minify/terser override: only locked terser changes5.46.0 to5.51.4; keep the existing OpenNext adapter and all other dependency versions. Full and production-only npm audits report zero advisories after the change, without npm audit fix --force or an incompatible adapter downgrade. No finance/domain/API/SQL/data-format change, hosted operation, push or ZIP.
+
+## [0.17.1] — 2026-12-21
+
+### Added
+
+- P8 local readiness evidence report distinguishing current safe checks, retained historical real-stack results and unresolved hosted/security/recovery/device gates. Local Worker build/dry-run and six unconfigured-runtime smoke checks pass on the pinned Node22.24.0; this is not a deployment or P8 completion.
+
+### Changed
+
+- Correct obsolete deployment handoff instructions: use the owner-reported existing rajeshlande/raas_paisa checkout, do not reinitialize/replace its remote or recreate removed ZIPs; preserve explicit owner approval and no automatic hosted operations. Update demo recovery navigation to Settings / App & data and link historical P8 records to the new review.
+- Review identifies the sandbox runtime mismatch and uses an isolated matching Node22 runtime without changing project dependencies. Production-only npm audit reports zero advisories; full audit reports one moderate Terser advisory propagated through four build-tool packages. Record this unresolved finding and the OpenNext experimental Node-middleware warning; no unsafe forced adapter downgrade or vulnerability-remediation claim.
+
+## [0.17.0] — 2026-12-21
+
+### Added
+
+- GitHub Spec Kit feature007 specification, plan, tasks and finding-by-finding convergence for the authorized fourteen audit improvements. Allowlisted demo/account primary and Configuration/Settings subsection links survive reload and browser history; mobile Overview progressively discloses insights with charts and data tables still accessible.
+
+### Changed
+
+- Introduce small shared typography, spacing, hit-size and input-radius tokens; improve targeted mobile labels, chart context and action targets while preserving the calm green identity. Distinguish active saved choices, reviewed payment setup and reference-only catalogue; show transaction workspace/type/active counts and live-choice refresh status. Label the account manual-wealth destination Net worth; retain internal/API names.
+- Lazy-load transaction entry while preserving public offline precaching and unchanged payload/performance caps. Publish account transaction, summary and configuration reads independently with explicit errors, retry and safe configuration readiness; preserve loaded configuration during refresh so open category details do not collapse. Correct the audit report date label to the user-supplied21December2026 without rewriting historical release entries.
+
+### Fixed
+
+- Prevent dropdowns from covering form actions with bounded in-flow lists; preserve committed options when temporary search text is dismissed and actions are clicked. Keep untouched empty transaction fields quiet until submit; focus a linked, full-size validation summary and retain inputs after invalid submissions.
+- Defer PWA update activation and controller-change reload while edited financial write forms remain open, using only transient edit markers and no stored private drafts. Preserve the earlier real two-tab live-options fix, captured revisions, financial validation/history, independent Income/Expense choices, explicit saves and demo/account isolation. No SQL/API/dependency contract change, push, deployment, hosted migration or ZIP.
+
+## [0.16.4] — 2026-12-07
+
+### Added
+
+- Audit-only UI/UX improvement report using the user-specified UI UX Pro Max skill, pinned local search guidance, source inspection and36light/dark phone/desktop browser states. Prioritize14improvements with evidence, code locations and acceptance criteria; record automated accessibility/layout results and original performance caps. Recommendations are not implemented UI changes or hosted/device certification.
+
+## [0.16.3] — 2026-12-07
+
+### Fixed
+
+- Remove the frozen Add-transaction configuration copy introduced in0.16.2: an open demo editor now receives current saved categories and payment methods when Configuration is updated in another tab. Keep the pre-open validated storage read, draft fields, independent Income/Expense choices, archived filtering and the original captured save revision/conflict guards. Reproduce with real Configuration UI saves, not synthetic storage fixtures.
+
+## [0.16.2] — 2026-12-07
+
+### Fixed
+
+- Read the latest validated demo storage when Add transaction opens, rather than relying on a potentially stale query snapshot. Load current saved Income/Expense categories and payment methods together with the correct workspace revision; preserve archived-option filtering, unsaved drafts and explicit-save conflict guards. Refuse unreadable storage without falling back to defaults or changing saved data.
+- Initialize Add/Edit transaction fields before the form is painted, preventing a delayed opening reset from discarding entered text or newly selected options in WebKit. Keep configuration refreshes from resetting an open draft.
+
+## [0.16.1] — 2026-12-07
+
+### Changed
+
+- Separate Configuration into Payment methods and Categories, and Settings into Appearance, App & data and About, exactly as requested. Shared demo/account Settings keeps existing theme/install/profile/recovery/version controls; add an explicit account Settings destination and remove duplicate account Appearance/About disclosures. Preserve saved data, finance guards and the Configuration shortcut without schema/API/dependency or financial logic changes.
+
+### Fixed
+
+- Make the native theme radio cover its entire labelled choice so all three appearance choices remain pointer/keyboard accessible in the narrower Settings layout.
+- Keep all five account navigation destinations in one phone bottom-bar row, including Settings, without reducing44px touch targets.
+
+## [0.16.0] — 2026-12-07
+
+### Added
+
+- Complete app Configuration hub with Payment methods, Categories, Appearance, App & data and About sections. Restore guarded category/optional expense-subcategory management and on-demand Indian category reference; keep the exact21-method reviewed merge and custom methods.
+
+### Changed
+
+- User explicitly supersedes the payment-only screen. Reuse existing demo/account persistence, usage/history/capacity/revision safeguards and reviewed opt-in compatibility upgrades; preserve saved data, independent Income/Expense lists and online/local separation. Expose existing theme/install/version/workspace and guarded demo recovery/reset controls without invented account backups or editable reporting defaults. No new schema/API/dependency, payment processing, archive, push or deployment.
+
+## [0.15.0] — 2026-12-07
+
+### Added
+
+- Payment Methods-only Configuration with the exact 21 requested Indian method labels, reviewed one-save setup of missing names, custom add/edit/delete, archive/restore, search, independent Income/Expense lists and mobile-friendly controls. Setup preserves existing IDs, custom methods, archived states and historical aliases; capacity/quota/revision errors never apply a partial merge.
+
+### Changed
+
+- Remove category/subcategory/catalogue/upgrade controls from Configuration as explicitly requested, while preserving saved taxonomy data and existing transaction/report choices. Reuse demo v1/v2 guarded persistence and online account v1/v2 revision-checked writes without automatic migration or schema/API changes. Update superseded UI tests and preserve financial invariants through real-domain pre-existing-workspace fixtures. Use Spec Kit requirements/plan/tasks; no payment processing/credit service, ZIP export, push, hosted deployment or SQL operation. Retain the existing raw browser-local recovery export under Settings, separate from payment configuration.
+
+## [0.14.1] — 2026-12-07
+
+### Removed
+
+- Remove the optional motivational sidebar card, its decorative icon/message and first-step action from desktop and phone navigation. Keep normal navigation, Settings and transaction-entry actions unchanged.
+
+## [0.14.0] — 2026-12-07
+
+### Added
+
+- Indian financial category master in Configuration: lazy searchable/filterable reference preserving all 288 supplied source rows as 285 exact-name catalogue entries. Explicit one-at-a-time activation/restore of reviewed supported Income/Expense names uses existing guarded writes and retained-category limits; browse-only investments, savings, transfers, loans, assets, taxes, refunds/reversals and accounting-dependent names are not misrepresented as implemented transaction types. Existing custom categories/history and two-level category/subcategory structure remain.
+
+### Changed
+
+- Use actual Spec Kit specification/plan/tasks for catalogue-first delivery and a separately reviewed future accounts/ledger/investment/refund/tax migration roadmap. No automatic import/reclassification/upgrade, new transaction enum, SQL/API contract, ZIP export, push or hosted deployment.
+
+## [0.13.2] — 2026-12-07
+
+### Changed
+
+- Keep categories and optional expense subcategories together in Configuration. Clarify parent/child hierarchy, active and archived child counts, optional-detail guidance and empty states; improve responsive layout and touch targets. Add a local configuration search that matches visible options and their subcategory names without changing or automatically saving financial data. Existing enable-upgrade, rename/archive/delete, history and account-isolation safeguards remain intact. No new screen, SQL, hosted deployment or automatic migration.
+
+## [0.13.1] — 2026-12-07
+
+### Changed
+
+- Complete Stage 1 of the Dribbble-inspired UI refinement: original shared panel/control/spacing tokens, quiet theme-aware dashboard surfaces and explicit selected-month income/expense values above the existing cash-flow history chart. Retain green identity, system type, mobile targets and all existing finance/PWA rules.
+- Record the inspected XELA references, licensing boundaries and Spec Kit requirements/plan/tasks under docs/specs/002-ledger-design-system. Later activity/form, budget/wealth and integrated/device review stages are planned, not implemented. No copied template assets, new runtime dependency, finance/API/schema, push or hosted deployment changes.
+
+### Fixed
+
+- Prevent a pending update banner from covering phone quick-entry controls using measured clearance; defer the banner while an individual transaction page is open. Keep updates explicit and preserve unsaved input.
+
+## [0.13.0] — 2026-12-07
+
+### Added
+
+- Mobile-first pocket-ledger hierarchy, larger real touch targets and readable system typography; persistent labelled account bottom navigation and installation access on demo/account entry points. Added cross-engine mobile regression coverage and local Spec Kit constitution/spec/plan/tasks based on an attributed Unslop audit and the supplied guidance.
+
+### Changed
+
+- Retain the green brand, recorded-balance semantics, INR/paise/date/validation rules and demo/account separation. Full-page entry remains explicit-save; phone controls and safe-area/short-viewport actions are polished without new runtime dependencies. Private account pages/APIs remain network-only; offline account writes are not queued.
+
+### Fixed
+
+- Native install-prompt acceptance no longer falsely marks installation complete; standalone/appinstalled confirms it. Offline update attempts now explain reconnection without reloading or opening unrelated install help. Installation guidance distinguishes browser-local offline demo support from online account requirements.
+
 ## [0.12.6] — 2026-12-07
 
 ### Changed

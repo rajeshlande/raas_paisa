@@ -16,7 +16,7 @@ async function fixture(t) {
   return root;
 }
 test("current repository documentation layout and links pass", async () => {
-  assert.equal((await checkDocs()).indexedGuides, 21);
+  assert.equal((await checkDocs()).indexedGuides, 25);
 });
 test("rebased links work in a clean fixture", async (t) => {
   assert.equal((await checkDocs(await fixture(t))).localLinks, 2);
