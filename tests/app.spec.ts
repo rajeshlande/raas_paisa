@@ -139,13 +139,11 @@ test("month filters, category filters and insight calculations", async ({
     .getByLabel("Reporting month", { exact: true })
     .selectOption("2026-11");
   await expect(
-    page
-      .locator(".stat-card")
-      .filter({
-        has: page.locator(".stat-top").getByText("Expenses", { exact: true }),
-      })
-      .locator(".stat-value"),
-  ).toHaveText("₹32,200");
+    page.getByRole("region", {
+      name: "Selected reporting month totals",
+      exact: true,
+    }),
+  ).toContainText("₹32,200");
   await page.getByLabel("Cash flow period").selectOption("3");
 });
 test("mobile layout, navigation and entry page", async ({ page }) => {

@@ -122,9 +122,9 @@ type Section =
   | "wealth";
 const OPENING_BALANCE = 2450000;
 const PALETTE = [
-  "#146e58",
-  "#79a994",
-  "#bad4a8",
+  "var(--chart-income, #146e58)",
+  "var(--chart-expense, #79a994)",
+  "var(--chart-category, #bad4a8)",
   "#e9c47b",
   "#c7d8d1",
   "#a3a7d4",
@@ -170,10 +170,6 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
     setWritesAvailable(!!navigator.locks?.request && !!crypto.randomUUID);
   }, []);
   const [section, setSection] = useState<Section>("overview");
-  const [insightsExpanded, setInsightsExpanded] = useState(
-    () =>
-      typeof window !== "undefined" && matchMedia("(min-width: 701px)").matches,
-  );
   const financeBusy = useRef(false);
   const financeReturnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -1055,54 +1051,47 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                       </Button>
                     </div>
                   )}
-                  <div className="stats-grid ledger-stats">
-                    <Stat
-                      label="Recorded balance"
-                      value={money(balance)}
-                      icon={Wallet}
-                      primary
-                      detail="Opening balance + all recorded activity"
-                    />
-                    <Stat
-                      label="Income"
-                      value={money(income)}
-                      icon={ArrowDownLeft}
-                      detail={`${monthItems.filter((t) => t.type === "income").length} income transactions`}
-                      type="income"
-                    />
-                    <Stat
-                      label="Expenses"
-                      value={money(expense)}
-                      icon={ArrowUpRight}
-                      detail={`${monthItems.filter((t) => t.type === "expense").length} expense transactions`}
-                      type="expense"
-                    />
-                    <Stat
-                      label="Savings rate"
-                      value={savings === null ? "—" : `${savings}%`}
-                      icon={Sprout}
-                      detail={
-                        savings === null
-                          ? "Add income to calculate your rate"
-                          : `${money(net)} ${net < 0 ? "net outflow" : "left after expenses"}`
-                      }
-                      type="savings"
-                    />
-                  </div>
-                  {section !== "transactions" && (
-                    <details
-                      className="overview-insights"
-                      open={section === "insights" || insightsExpanded}
-                      onToggle={(event) =>
-                        setInsightsExpanded(event.currentTarget.open)
-                      }
+                  {section !== "insights" && (
+                    <div className="stats-grid ledger-stats">
+                      <Stat
+                        label="Recorded balance"
+                        value={money(balance)}
+                        icon={Wallet}
+                        primary
+                        detail="Opening balance + all recorded activity"
+                      />
+                      <Stat
+                        label="Income"
+                        value={money(income)}
+                        icon={ArrowDownLeft}
+                        detail={`${monthItems.filter((t) => t.type === "income").length} income transactions`}
+                        type="income"
+                      />
+                      <Stat
+                        label="Expenses"
+                        value={money(expense)}
+                        icon={ArrowUpRight}
+                        detail={`${monthItems.filter((t) => t.type === "expense").length} expense transactions`}
+                        type="expense"
+                      />
+                      <Stat
+                        label="Savings rate"
+                        value={savings === null ? "—" : `${savings}%`}
+                        icon={Sprout}
+                        detail={
+                          savings === null
+                            ? "Add income to calculate your rate"
+                            : `${money(net)} ${net < 0 ? "net outflow" : "left after expenses"}`
+                        }
+                        type="savings"
+                      />
+                    </div>
+                  )}
+                  {section === "insights" && (
+                    <section
+                      className="insights-analysis"
+                      aria-label="Spending insights"
                     >
-                      <summary>
-                        Spending insights{" "}
-                        <span>
-                          Cash flow, categories & accessible data tables
-                        </span>
-                      </summary>
                       <div className="charts-grid">
                         <CashFlow
                           items={items}
@@ -1225,16 +1214,10 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
                                 ? `${categories[0][0]} is your largest category.`
                                 : "Your spending story starts with one entry."}
                             </span>
-                            <button
-                              aria-label="View category insights"
-                              onClick={() => navigate("insights")}
-                            >
-                              <ArrowUpRight size={17} />
-                            </button>
                           </div>
                         </div>
                       </div>
-                    </details>
+                    </section>
                   )}
                   {section === "insights" ? (
                     <div className="insights-grid">
@@ -1647,11 +1630,11 @@ function Dashboard({ viewer, logout }: { viewer: Viewer; logout: () => void }) {
             section !== "wealth" && (
               <button
                 className="mobile-quick-add"
+                type="button"
                 aria-label="Quick add transaction"
                 onClick={add}
               >
-                <Plus size={22} />
-                <span>Add entry</span>
+                <Plus size={22} aria-hidden="true" />
               </button>
             )}
           <TransactionDetails

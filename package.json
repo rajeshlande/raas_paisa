@@ -1,6 +1,6 @@
 {
   "name": "raas_paisa",
-  "version": "0.17.3",
+  "version": "0.18.0",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
@@ -36,7 +36,8 @@
     "test:mobile:webkit": "playwright test --config playwright.mobile.config.ts",
     "test:build-safety": "node --test tools/tests/build-safety.test.mjs",
     "test:worker:account": "node tools/test-worker-account.mjs",
-    "test:pwa-build": "node --test tools/tests/pwa-build.test.mjs"
+    "test:pwa-build": "node --test tools/tests/pwa-build.test.mjs",
+    "test:colour-themes": "node --test tools/tests/colour-themes.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",

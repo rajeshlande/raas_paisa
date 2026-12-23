@@ -24,12 +24,19 @@ for (const width of [320, 360, 390, 430])
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await demo(page);
+      const quick = page.getByRole("button", {
+        name: "Quick add transaction",
+        exact: true,
+      });
+      await expect(quick).toHaveText("");
+      await expect(quick.locator("svg")).toHaveCount(1);
+      const quickBox = await quick.boundingBox();
+      expect(quickBox!.width).toBe(48);
+      expect(quickBox!.height).toBe(48);
       await fits(page);
-      await expect(page.locator(".overview-insights")).not.toHaveAttribute(
-        "open",
-        "",
-      );
-      await page.locator(".overview-insights > summary").click();
+      await expect(
+        page.locator(".insights-analysis, .overview-insights"),
+      ).toHaveCount(0);
       const primary = await page
         .locator(".ledger-stats .stat-primary")
         .boundingBox();
@@ -37,7 +44,6 @@ for (const width of [320, 360, 390, 430])
       expect(Math.abs(primary!.width - stats!.width)).toBeLessThan(2);
       for (const target of [
         page.getByLabel("Reporting month", { exact: true }),
-        page.getByLabel("Cash flow period"),
         page.getByRole("button", {
           name: "Quick add transaction",
           exact: true,
@@ -55,6 +61,13 @@ for (const width of [320, 360, 390, 430])
         expect(box!.height).toBeGreaterThanOrEqual(44);
         expect(box!.width).toBeGreaterThanOrEqual(44);
       }
+      await nav
+        .getByRole("button", { name: "Mobile insights", exact: true })
+        .click();
+      const period = await page.getByLabel("Cash flow period").boundingBox();
+      expect(period!.height).toBeGreaterThanOrEqual(44);
+      expect(period!.width).toBeGreaterThanOrEqual(44);
+      await expect(page.locator(".ledger-stats")).toHaveCount(0);
       await nav
         .getByRole("button", { name: "Mobile transactions", exact: true })
         .click();
@@ -303,4 +316,51 @@ test("pending update leaves short-phone quick entry reachable and defers during 
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(banner).toBeVisible();
+});
+
+test("icon-only quick entry keeps its mobile breakpoint and keyboard action", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await demo(page);
+  const quick = page.getByRole("button", {
+    name: "Quick add transaction",
+    exact: true,
+  });
+  await expect(quick).toBeVisible();
+  await expect(quick).toHaveText("");
+  const before = await page.evaluate(() =>
+    localStorage.getItem("raas_paisa_demo_transactions_v1"),
+  );
+  await quick.focus();
+  await expect(quick).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("main", { name: "Add transaction", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("main", { name: "Add transaction", exact: true }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(quick).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("raas_paisa_demo_transactions_v1"),
+    ),
+  ).toBe(before);
+  for (const width of [701, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect(quick).toBeHidden();
+    await expect(
+      page
+        .getByRole("button", { name: "Add transaction", exact: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("button", { name: "Add transaction", exact: true })
+        .first(),
+    ).toContainText("Add transaction");
+  }
 });

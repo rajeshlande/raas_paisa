@@ -110,19 +110,23 @@ test("Configuration and Settings subpanels survive reload and browser history", 
     page.getByRole("region", { name: "Appearance settings", exact: true }),
   ).toBeVisible();
 });
-test("mobile overview keeps insights reachable through a compact disclosure", async ({
+test("mobile overview keeps analysis exclusively in the Insights destination", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await enter(page);
-  const toggle = page
-    .locator("summary")
-    .filter({ hasText: "Spending insights" });
-  await expect(toggle).toBeVisible();
+  const insights = page.getByRole("button", {
+    name: "Mobile insights",
+    exact: true,
+  });
+  await expect(insights).toBeVisible();
+  await expect(
+    page.locator(".insights-analysis, .overview-insights"),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Money in, money out", exact: true }),
   ).toBeHidden();
-  await toggle.click();
+  await insights.click();
   await expect(
     page.getByRole("heading", { name: "Money in, money out", exact: true }),
   ).toBeVisible();

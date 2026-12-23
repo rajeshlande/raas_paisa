@@ -305,21 +305,6 @@
 .hub-fixed-defaults a {
   text-decoration: underline;
 }
-.overview-insights > summary {
-  cursor: pointer;
-  padding: var(--space-3);
-  margin-bottom: var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--rp-radius-control);
-  color: var(--text-strong);
-}
-.overview-insights > summary span {
-  display: block;
-  font-size: var(--type-secondary);
-  color: var(--text-muted);
-  margin-top: var(--space-2);
-}
 .chart-period select,
 .spending-footer button {
   min-height: var(--control-hit);

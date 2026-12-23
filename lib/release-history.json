@@ -6,6 +6,26 @@
   },
   "releases": [
     {
+      "version": "0.18.0",
+      "date": "2026-12-21",
+      "sections": {
+        "Added": [
+          "Selectable Green, Blue, Purple and Amber coordinated colour palettes under shared Settings / Appearance, independent of existing Light, Dark and System mode. Green remains the default; native named radios, swatches and a non-colour check indicator support accessible selection.",
+          "Device-local colour preference with read-only pre-paint bootstrap, storage allowlisting, cross-tab/clear synchronization, OS-mode changes, browser-chrome colour and explicit storage-save failure messaging. Reconcile a tab change made between bootstrap and hydration; preserve the existing mode key and account/demo data boundaries.",
+          "GitHub Spec Kit feature008/009/010 scope, plans, task and verification records; palette/storage/bootstrap, screen-ownership, offline and mobile icon/breakpoint/keyboard regressions. Existing chart tests follow charts to Insights without dropping numerical or data-table assertions."
+        ],
+        "Changed": [
+          "Coordinate palette backgrounds, surfaces, borders, readable text, actions, focus and chart marks through semantic tokens while retaining warning/danger meanings and distinct categorical hues. No financial data/API/SQL format or transaction-calculation changes.",
+          "Make the mobile floating Add entry control plus-icon-only with the existing Quick add transaction accessible name, native button action and48px square touch target. Preserve theme colours, safe-area offsets, pending-update clearance, desktop labelled controls and account screens.",
+          "Owner lifted the earlier release hold and explicitly approved 21 December 2026 as the v0.18.0 release-history label, not a statement of today. Preserve all earlier release entries. Prepare a compatible local minor release only; no push, tag, remote release, deployment, hosted SQL or archive operation.",
+          "Local release verification: the full624-case default run ended with623 passes and one wealth-database worker terminated by SIGKILL, not a reported assertion failure. The entire isolated wealth-database suite then passed30 tests. Do not claim a single all-green624-case run, successful clean npm ci, remote CI, hosted Supabase or physical-device certification. No test, timeout, cache safeguard or original performance cap was relaxed."
+        ],
+        "Fixed": [
+          "Separate demo Overview and Insights after explicit owner approval: Overview keeps recorded-balance/monthly summary cards, five matching recent entries and budget/net-worth shortcuts; cash-flow/category charts and detailed breakdowns live only in Insights without repeated summary cards. Show charts immediately on phones and desktops; remove the old Overview disclosure and Insights self-link. Preserve selected-month context, accessible chart tables, Transactions behavior, financial storage and explicit save/delete safeguards."
+        ]
+      }
+    },
+    {
       "version": "0.17.3",
       "date": "2026-12-21",
       "sections": {

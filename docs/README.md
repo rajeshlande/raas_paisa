@@ -74,3 +74,15 @@ Current user correction: **Configuration** contains Payment methods and Categori
 ## Audit improvements — feature007
 
 [Requirements](specs/007-audit-improvements/spec.md), [Spec Kit implementation plan](specs/007-audit-improvements/plan.md), [tasks](specs/007-audit-improvements/tasks.md), and [finding-by-finding convergence and verification](specs/007-audit-improvements/convergence.md). Authorized implementation of the fourteen UI/UX audit findings, retaining financial safeguards and Configuration/Settings ownership. Main roadmap status remains in the implementation tracker.
+
+## Coordinated colour themes — feature008 (v0.18.0)
+
+[Requirements](specs/008-colour-themes/spec.md), [Spec Kit implementation plan](specs/008-colour-themes/plan.md), [task checklist](specs/008-colour-themes/tasks.md) and [implementation/verification record](specs/008-colour-themes/convergence.md). Existing-app Green/Blue/Purple/Amber palettes, independent of Light/Dark/System. Released locally in v0.18.0 after the owner lifted the hold and approved the 21 December 2026 history label. Main status and verification remain in the implementation tracker.
+
+## Overview / Insights separation — feature009 (v0.18.0)
+
+[Requirements](specs/009-overview-insights/spec.md), [Spec Kit plan](specs/009-overview-insights/plan.md), [tasks](specs/009-overview-insights/tasks.md) and [scoped verification](specs/009-overview-insights/convergence.md). Owner-approved separation: quick summary/recent entries on Overview; charts and breakdowns exclusively on Insights. Supersedes the older Overview analysis disclosure; Transactions and account screens are unchanged. Included in the local v0.18.0 release after explicit owner authorization; see the tracker for current verification and limits.
+
+## Mobile Add entry icon — feature010 (v0.18.0)
+
+[Requirements](specs/010-mobile-add-icon/spec.md), [Spec Kit plan](specs/010-mobile-add-icon/plan.md), [tasks](specs/010-mobile-add-icon/tasks.md) and [verification](specs/010-mobile-add-icon/convergence.md). Mobile floating entry control is plus-icon-only with its existing accessible name and48px touch target; desktop actions and financial behavior are unchanged. Included in local v0.18.0. Earlier performance/release holds and subsequent rechecks are retained in the implementation tracker.

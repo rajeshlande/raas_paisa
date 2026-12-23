@@ -60,15 +60,15 @@ a {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #8eaf98;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 4px;
 }
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
-  border-color: #327e61 !important;
-  box-shadow: 0 0 0 3px #176b5212;
+  border-color: var(--focus-ring) !important;
+  box-shadow: 0 0 0 3px var(--focus-shadow, #176b5212);
 }
 svg {
   flex-shrink: 0;
@@ -96,7 +96,7 @@ button svg {
   box-shadow: 0 2px 2px #092f1510;
 }
 .btn-primary:hover {
-  background: #105b43;
+  background: var(--green-dark);
   box-shadow: 0 3px 9px #134f4426;
 }
 .btn-outline {
@@ -161,7 +161,7 @@ button svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #1d6c50;
+  background: var(--green);
   border-radius: 8px;
   color: #eff6eb;
   transform: rotate(-3deg);
@@ -206,7 +206,7 @@ button svg {
   position: absolute;
   height: 3px;
   width: 40px;
-  background: #176b52;
+  background: var(--green);
   animation: loading 1s ease-in-out infinite;
 }
 @keyframes loading {
@@ -754,7 +754,7 @@ button svg {
   height: 5px;
   margin-left: auto;
   border-radius: 100%;
-  background: #57874e;
+  background: var(--green);
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -1053,8 +1053,8 @@ button svg {
   min-width: 0;
 }
 .stat-primary {
-  background: #215f48;
-  border-color: #215f48;
+  background: var(--hero, #215f48);
+  border-color: var(--hero, #215f48);
   color: #fff;
 }
 .stat-top {
@@ -1296,10 +1296,10 @@ button svg {
   transition: height 0.4s;
 }
 .bar-income {
-  background: #267d62;
+  background: var(--chart-income, #267d62);
 }
 .bar-expense {
-  background: var(--surface-tint, #d4e5d6);
+  background: var(--chart-expense, #d4e5d6);
 }
 .month-column > span {
   height: 26px;
@@ -1312,7 +1312,7 @@ button svg {
   font-weight: 600;
 }
 .current-month .bar-income {
-  background: #176b52;
+  background: var(--green);
 }
 .chart-footnote {
   font-size: 7px;
@@ -1559,7 +1559,7 @@ button svg {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #176b52;
+  background: var(--green);
 }
 .filter-row {
   display: flex;
@@ -3482,7 +3482,7 @@ th {
   cursor: pointer;
 }
 .archive-toggle > input {
-  accent-color: #176b52;
+  accent-color: var(--green);
   height: 14px;
   width: 14px;
 }
@@ -4152,7 +4152,7 @@ th {
     width: 23px;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    background: #397e51;
+    background: var(--green);
   }
   .mobile-quick-add {
     display: flex;
@@ -4165,7 +4165,7 @@ th {
     width: 54px;
     height: 54px;
     border-radius: 18px;
-    background: #176b52;
+    background: var(--green);
     color: white;
     border: 1px solid #ffffff35;
     box-shadow: 0 6px 18px #174b4338;
@@ -4839,7 +4839,7 @@ textarea::placeholder {
   left: 16px;
   top: -100px;
   z-index: 10000;
-  background: #176b52;
+  background: var(--green);
   color: white;
   padding: 14px 20px;
   border-radius: 8px;
@@ -5162,7 +5162,7 @@ textarea::placeholder {
   font-weight: 600;
 }
 .recovery-links a:first-child {
-  background: #176b52;
+  background: var(--green);
   color: white;
 }
 @media (max-width: 700px) {
@@ -5422,7 +5422,7 @@ textarea::placeholder {
   font-weight: 600;
 }
 .chart-data summary:focus-visible {
-  outline: 3px solid #176b52;
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 .chart-data-scroll {
@@ -5981,16 +5981,16 @@ textarea::placeholder {
   color: var(--text-strong);
 }
 :root[data-theme="dark"] ::selection {
-  background: #376c51;
+  background: var(--green);
   color: #fff;
 }
 :root[data-theme="dark"] input::placeholder,
 :root[data-theme="dark"] textarea::placeholder {
-  color: #9aaf9b;
+  color: var(--placeholder, #9aaf9b);
   opacity: 1;
 }
 :root[data-theme="dark"] .mobile-bottom-nav {
-  background: #18251ff5;
+  background: var(--surface);
 }
 :root[data-theme="dark"] .modal-overlay,
 :root[data-theme="dark"] .search-overlay,
@@ -6132,7 +6132,7 @@ textarea::placeholder {
   background: var(--chart-expense);
 }
 :root[data-theme="dark"] .current-month .bar-income {
-  background: #70d1ac;
+  background: var(--chart-current, #70d1ac);
 }
 @media (max-width: 1180px) {
   .topbar-right > .theme-menu {
@@ -6400,7 +6400,7 @@ textarea::placeholder {
 }
 .search-select-control:focus-within {
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 3px #176b5212;
+  box-shadow: 0 0 0 3px var(--focus-shadow, #176b5212);
 }
 .search-select-control.is-invalid {
   border-color: var(--danger-text, #b9423e);
@@ -6604,5 +6604,43 @@ textarea::placeholder {
   }
   .subcategory-manager {
     padding-left: 0;
+  }
+}
+
+/* Named palettes remain independent of Light/Dark/System. */
+.appearance-settings fieldset {
+  min-inline-size: 0;
+}
+.colour-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.colour-options label {
+  min-width: 0;
+}
+.colour-options span {
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+.colour-options input:checked + span {
+  padding-inline: 11px;
+}
+.colour-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px #ffffff88;
+}
+.colour-selected {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.colour-options input:not(:checked) + span .colour-selected {
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  .colour-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

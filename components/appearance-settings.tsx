@@ -1,7 +1,9 @@
 "use client";
 import { useId, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { Sun, Moon, Monitor, Check } from "lucide-react";
+import { COLOUR_OPTIONS } from "@/lib/colour-themes";
+import { useColourTheme } from "@/components/theme-provider";
 const subscribe = () => () => {};
 function useMounted() {
   return useSyncExternalStore(
@@ -37,6 +39,7 @@ export function ThemeMenu() {
   );
 }
 export function AppearanceSettings() {
+  const { colour, setColour, saveError } = useColourTheme();
   const { theme: savedTheme, setTheme } = useTheme();
   const mounted = useMounted();
   const theme = mounted ? savedTheme : "system";
@@ -44,9 +47,12 @@ export function AppearanceSettings() {
   return (
     <section className="card settings-card appearance-settings">
       <h2>Appearance</h2>
-      <p>Choose a comfortable view. This preference is saved on this device.</p>
+      <p>
+        Choose a comfortable view. Appearance preferences are separate from your
+        entries.
+      </p>
       <fieldset>
-        <legend>Color theme</legend>
+        <legend>Light &amp; dark</legend>
         <div className="theme-options">
           {OPTIONS.map(({ value, label, icon: Icon }) => (
             <label key={value}>
@@ -69,6 +75,45 @@ export function AppearanceSettings() {
         System follows your device’s light or dark appearance. Your entries
         aren’t changed.
       </p>
+      <fieldset>
+        <legend>Colour palette</legend>
+        <div className="theme-options colour-options">
+          {COLOUR_OPTIONS.map(({ value, label, swatch }) => (
+            <label key={value}>
+              <input
+                name={`colour-${id}`}
+                type="radio"
+                value={value}
+                checked={colour === value}
+                onChange={() => setColour(value)}
+              />
+              <span>
+                <i
+                  className="colour-swatch"
+                  style={{ background: swatch }}
+                  aria-hidden="true"
+                />
+                {label}
+                <Check
+                  className="colour-selected"
+                  size={15}
+                  aria-hidden="true"
+                />
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p className="appearance-hint">
+        Green is the original palette. Your choice works with Light, Dark and
+        System, and is shared by demo and account screens on this device.
+      </p>
+      {saveError && (
+        <p className="appearance-hint" role="status">
+          Your browser blocked saving this preference. The colour is applied for
+          now, but may reset when you reload.
+        </p>
+      )}
     </section>
   );
 }

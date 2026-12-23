@@ -31,6 +31,7 @@ Open the running website and choose **Explore the demo**. The signup and login f
 - Add/edit/delete transactions with income/expense categories, validated calendar dates, payment methods and notes. Money is stored as integer paise; decimal input is converted without floating-point multiplication.
 - Search, month/type/category filters, transaction list, insights, CSV export, confirmations, toasts, settings, sample-data reset and mobile navigation.
 - **Configuration:** payment methods and categories/optional subcategories; **Settings:** appearance, app/data and About. All financial changes retain explicit saves and history safeguards.
+- **Overview / Insights separation (v0.18.0):** Overview/Home keeps summary cards, five recent matching entries and budget/net-worth shortcuts. Insights owns cash-flow/category charts and detailed breakdowns, with no repeated Overview summary cards. Charts are visible immediately on phones and desktops; complete chart data tables remain expandable. Existing Transactions and online account screens are unchanged.
 - **Mobile-first refinements:** four-tab bottom navigation (Home / Activity / Insights / Settings), quick-add button, transaction cards, safe-area spacing, larger touch targets and full-page transaction forms.
 - **Progressive Web App:** standalone manifest, app/maskable/Apple icons, install instructions, explicit update prompt and offline public shell.
 - Buttons and accessible Radix Dialog primitives in a local shadcn-style component structure. `components.json` is supplied for future shadcn CLI additions.
@@ -118,7 +119,7 @@ Existing coverage includes offline reload/create/edit/configuration, cache polic
 
 ## Mobile and PWA
 
-- On phones, **Home / Activity / Insights / Settings** remain reachable from the bottom navigation. App setup lives under **Settings → Open app configuration**, with Configuration also retained in the navigation drawer/sidebar. The floating **+** opens the dedicated transaction entry screen; cards expose edit and delete actions without a horizontally scrolling table. Desktop uses a sortable table and a collapsible, labelled sidebar.
+- On phones, **Home / Activity / Insights / Settings** remain reachable from the bottom navigation. App setup lives under **Settings → Open app configuration**, with Configuration also retained in the navigation drawer/sidebar. The mobile floating **+** is icon-only from v0.18.0, with a48px touch target and accessible Quick add transaction name; it opens the dedicated transaction entry screen; cards expose edit and delete actions without a horizontally scrolling table. Desktop uses a sortable table and a collapsible, labelled sidebar.
 - Open the production preview in a **separate browser tab** on HTTPS (localhost also works). Use the download/install icon or **Settings → Install raas paisa**. Chrome/Edge can show a native install prompt when eligible. On iPhone, Safari → Share → **Add to Home Screen**. Installation availability depends on browser/platform; embedded previews may not offer it.
 - Visit online first and wait for **Settings → Offline setup ready**. The initial worker downloads all current public app scripts/styles/icons and five anonymous demo shell routes atomically. You can then reload the dashboard and manage local entries and configuration offline. A new tab still uses the simulated demo login; real authentication is not provided.
 - An offline status notice makes the device-only behavior explicit. Network status uses the browser's online/offline signal, not a server connectivity guarantee. Unknown routes and query-bearing navigations use a minimal offline fallback instead of caching arbitrary pages. No offline CSV file is stored by the worker.
@@ -146,7 +147,7 @@ Only two sections:
 
 Only three sections, defaulting to Appearance:
 
-- **Appearance — Light, dark or system.** Existing device-local theme preference; the entire labelled theme choice is an accessible native radio hit target.
+- **Appearance — Light, dark or system.** Independent device-local appearance mode. The working tree also includes **Green / Blue / Purple / Amber coordinated palettes (v0.18.0)** (Green default); each labelled choice is an accessible native radio hit target. Palettes tint surfaces, borders, actions and charts without changing financial data.
 - **App & data — Workspace, install & data safety.** Existing identity, fixed INR/Asia-Kolkata defaults and install/offline information. Demo includes sensitive plain-text recovery export and the confirmed sample-transaction reset, not a new all-data wipe. Accounts show online-only boundaries without demo recovery/reset pretending to be account backups. Reporting defaults remain read-only.
 - **About — Version & release notes.** Loaded version/history, including offline demo access.
 
@@ -186,7 +187,7 @@ The entry screen has a labelled main landmark, one H1, device-theme support and 
 
 ## Versioning and changelog
 
-Current version: **0.17.3**. Open **Settings → About raas paisa → Release notes** to see the loaded version and release history, including offline. The account workspace has the same About section. Earlier `0.1.0` is recorded as an undated baseline, not an invented historical release date.
+Current version: **0.18.0**. The owner lifted the prior hold and approved **21 December 2026 as the release-history label**, not a statement of today. This compatible local release combines colour palettes, Overview/Insights separation and the icon-only mobile entry control. No remote release or deployment is implied. Open **Settings → About raas paisa → Release notes** to see the loaded version and release history, including offline. The account workspace has the same About section. Earlier `0.1.0` is recorded as an undated baseline, not an invented historical release date.
 
 - `lib/release-history.json` holds shipped releases and pending Unreleased notes; `CHANGELOG.md` is generated with `npm run release:notes`.
 - `npm run release:check` validates version/lock/history/changelog agreement and runs before production builds.

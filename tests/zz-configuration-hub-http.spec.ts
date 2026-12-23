@@ -328,3 +328,73 @@ test("account configuration remains usable through summary and list failures wit
   ).toBeEnabled();
   expect(await local(page)).toBe("[]");
 });
+
+for (const width of [390, 1440]) {
+  test(`account colour palettes are shared presentation only at ${width}px`, async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width, height: 1000 });
+    await enter(page);
+    const configurationBefore = await config(page);
+    const demoBefore = await local(page);
+    await page
+      .getByRole("navigation", { name: "Account workspace", exact: true })
+      .getByRole("button", { name: "Settings", exact: true })
+      .click();
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/finance/") && request.method() !== "GET")
+        writes.push(request.method() + " " + request.url());
+    });
+    for (const mode of ["Light", "Dark"]) {
+      await page.getByRole("radio", { name: mode, exact: true }).check();
+      for (const name of ["Blue", "Purple", "Amber", "Green"]) {
+        await page.getByRole("radio", { name, exact: true }).check();
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-colour",
+          name.toLowerCase(),
+        );
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-theme",
+          mode.toLowerCase(),
+        );
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include(".appearance-settings")
+              .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+              .analyze()
+          ).violations,
+        ).toEqual([]);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth > innerWidth,
+          ),
+        ).toBe(false);
+      }
+    }
+    await page.getByRole("radio", { name: "Purple", exact: true }).check();
+    // Selecting a palette never writes through the financial API. Reload has
+    // the existing idempotent workspace-bootstrap POST, unrelated to themes.
+    expect(writes).toEqual([]);
+    await page.reload();
+    await expect(
+      page.getByRole("radio", { name: "Purple", exact: true }),
+    ).toBeChecked();
+    expect(await config(page)).toEqual(configurationBefore);
+    expect(await local(page)).toBe(demoBefore);
+    expect(writes).toEqual([
+      "POST http://localhost:3002/api/finance/workspace",
+    ]);
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("data-colour", "purple");
+    await page
+      .getByRole("button", { name: "Explore the demo", exact: true })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("data-colour", "purple");
+    await expect(
+      page.getByRole("heading", { name: /^Recent transactions/ }),
+    ).toBeVisible();
+  });
+}

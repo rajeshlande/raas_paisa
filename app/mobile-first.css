@@ -162,7 +162,7 @@ body {
   }
   .ledger-stats .stat-primary {
     padding: 24px;
-    background: #176b52;
+    background: var(--green);
     color: #fff;
   }
   .ledger-stats .stat-primary .stat-top {
@@ -305,18 +305,13 @@ body {
     display: none;
   }
   .mobile-quick-add {
-    width: auto;
+    width: 48px;
     height: 48px;
     min-height: 48px;
-    padding: 0 16px;
-    gap: 8px;
+    padding: 0;
     border-radius: 16px;
     right: max(16px, env(safe-area-inset-right));
     box-shadow: 0 4px 12px #123c2f20;
-  }
-  .mobile-quick-add span {
-    font-size: 13px;
-    font-weight: 600;
   }
   .auth-main {
     padding-inline: max(20px, env(safe-area-inset-left))
@@ -501,9 +496,6 @@ body {
   .ledger-stats .stat-primary,
   .ledger-stats .stat-card:last-child {
     grid-column: auto;
-  }
-  .mobile-quick-add span {
-    display: none;
   }
 }
 @media (pointer: coarse) {

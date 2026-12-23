@@ -33,6 +33,7 @@ jobs:
       - run: npm run build
       - run: npm run test:build-safety
       - run: npm run test:pwa-build
+      - run: npm run test:colour-themes
       - name: Run production quality checks
         run: |
           npm start -- --port 3000 > /tmp/raas-paisa.log 2>&1 &
@@ -77,6 +78,7 @@ jobs:
       - run: npm run build:cloudflare -- --env staging
       - run: npm run test:build-safety
       - run: npm run test:pwa-build
+      - run: npm run test:colour-themes
       - name: Bundle Worker locally without uploading
         run: npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
       - run: npm run test:worker
@@ -108,6 +110,7 @@ jobs:
       - run: npm run build
       - run: npm run test:build-safety
       - run: npm run test:pwa-build
+      - run: npm run test:colour-themes
       - name: Run WebKit mobile and PWA browser checks
         run: |
           npm start -- --port 3000 > /tmp/raas-paisa-webkit.log 2>&1 &

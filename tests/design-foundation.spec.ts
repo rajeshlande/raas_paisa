@@ -8,6 +8,15 @@ async function demo(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Recent transactions" }),
   ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name:
+        (page.viewportSize()?.width ?? 1440) <= 700
+          ? "Mobile insights"
+          : "Insights",
+      exact: true,
+    })
+    .click();
 }
 for (const width of [320, 390, 768, 1440])
   for (const theme of ["light", "dark"] as const) {
@@ -17,8 +26,6 @@ for (const width of [320, 390, 768, 1440])
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: theme });
       await demo(page);
-      if (width <= 700)
-        await page.locator(".overview-insights > summary").click();
       const summary = page.getByRole("region", {
         name: "Selected reporting month totals",
         exact: true,

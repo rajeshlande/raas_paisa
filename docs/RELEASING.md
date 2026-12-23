@@ -4,7 +4,7 @@
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](EVIDENCE.md) for preservation and regeneration.
 
-Current application version: **0.17.3**. Version 0.2.0 was the first formally recorded release in this workspace. `0.1.0` is an **undated baseline** of the existing project; it is not a backdated Git tag or a claim that a hosted release occurred.
+Current application version: **0.18.0**. The owner explicitly authorized release of features008/009/010 and approved **21 December 2026 as the release-history label**, not a claim about today. The earlier release hold is lifted; historical entries and date-order safeguards are unchanged. One controlled minor bump consumed the pending notes; `release:verify` now checks an empty Unreleased state. This is a local release only, not a Git tag, remote release, deployment or hosted database operation. Version 0.2.0 was the first formally recorded release in this workspace. `0.1.0` is an **undated baseline** of the existing project; it is not a backdated Git tag or a claim that a hosted release occurred.
 
 ## Sources of truth
 
@@ -154,3 +154,16 @@ The sequential Chromium quality job now allows 45 minutes for installation, prod
 ## GitHub/Workers preparation (v0.12.3)
 
 Follow [DEPLOYMENT.md](DEPLOYMENT.md) before creating the repository or enabling deployment. The quality workflow is reusable and credential-free; the deployment workflow is manual/default-branch/protected-environment only. `deploy:cloudflare` now requires `--env staging|production --confirm`, owner-set approval and scoped account credentials; production also requires reviewed release-gate approval. That command performs hosted writes when explicitly enabled later; it is never part of a normal build or push. Runtime settings are separately configured on each Worker and preserved with `keep_vars`. No remote repository, tag, provider configuration or deployment was created by preparing these files.
+
+## v0.18.0 local release verification record
+
+This is a retained release-operation record; the [main tracker](IMPLEMENTATION-TRACKER.md) remains the only progress/status authority. The owner lifted the prior hold and explicitly approved21December2026 as a history label, not a statement of today. One controlled minor bump combined features008/009/010; earlier release entries are preserved and Unreleased notes are empty.
+
+- Final production/PWA/OpenNext staging-target Worker build and local Wrangler dry-run pass. No upload/deployment was performed. Local Worker smoke6 and synthetic-account Worker8 pass; these are not hosted Supabase/Auth acceptance.
+- Default suite attempt: **623 passed,1 worker exited viaSIGKILL** out of624. Entire affected account-wealth-database suite rerun: **30 passed**. Do not turn these into a claim of one all-green624-case run, change timeouts or suppress the failure.
+- Full mobile WebKit **104**, local account HTTP/UI **74**, all tool fixtures **48**, final-build UI/version/offline smoke **16** pass. Type/schema/release/deployment-config/docs/scoped-format checks pass; schema1.3.0/rev4 is unchanged.
+- Final three-run lab and payload budgets pass unchanged: medianLCP954.93ms, CLS0, TBT44.5ms, performance1.00; gzip login236715≤245760, dashboard283016≤286720, CSS24129≤24576bytes.
+- The earlier missing-metric checker weakness remains a tooling follow-up. For this release, all three reports were explicitly checked for finite numerical performance/LCP/CLS/TBT values **before** running the maintained budget checker. Never accept null/undefined/absent metrics as a valid three-run pass. Earlier242ms TBT evidence remains recorded; a later valid pass does not establish its cause or a code fix.
+- Existing dependencies were used; no new clean npm ci or remote CI result is claimed. P8 hosted/runtime/recovery/device gates and the existing editor opener-focus follow-up remain open. No new repository/tag, push, hosted SQL or archive. The historical0.17.3 bundle is not silently updated by a local source release.
+
+Ignored local evidence: reports/release-0180/verification.json, retained Lighthouse/Worker reports, .cache/release-0180 logs and screenshots. Preview serves the final0.18.0 build; installed clients may still need the existing explicit Update app flow after finishing/cancelling an open form. No forced reload/data reset was added.

@@ -4,6 +4,8 @@ export default defineConfig({
   testMatch: [
     "mobile-first.spec.ts",
     "pwa.spec.ts",
+    "colour-themes.spec.ts",
+    "overview-insights.spec.ts",
     "design-foundation.spec.ts",
     "configuration-hierarchy.spec.ts",
     "indian-catalogue-ui.spec.ts",
