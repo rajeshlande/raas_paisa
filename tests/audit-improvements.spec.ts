@@ -203,12 +203,18 @@ test("a saved payment draft releases update protection without storing draft val
   await expect(
     page.locator('form[data-protect-draft][data-unsaved-draft="true"]'),
   ).toBeVisible();
-  // The modal makes the background update action inert; no activation is attempted through it.
+  const paymentScreen = page.locator("[data-entry-screen]");
+  await expect(paymentScreen).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The normal editor makes the background workspace inert; do not activate through it.
   expect(await page.evaluate(() => (window as any).__updateSent || 0)).toBe(0);
-  await page
-    .getByRole("dialog")
+  await paymentScreen
     .getByRole("button", { name: "Add method", exact: true })
     .click();
+  await expect(paymentScreen).toHaveCount(0);
+  await expect(
+    page.getByText("Guarded custom method", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Update app", exact: true }).click();
   expect(await page.evaluate(() => (window as any).__updateSent)).toBe(1);

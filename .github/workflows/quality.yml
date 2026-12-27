@@ -29,6 +29,7 @@ jobs:
       - run: npm run test:docs
       - run: npm run check:deployment
       - run: npm run test:deployment
+      - run: node --test tools/tests/playwright-routing.test.mjs
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:build-safety

@@ -91,11 +91,23 @@ for (const width of [320, 390, 768, 1440]) {
     await page
       .getByRole("button", { name: "Add payment method", exact: true })
       .click();
+    const paymentScreen = page.locator("[data-entry-screen]");
+    await expect(paymentScreen).toBeVisible();
     await expect(
-      page.locator('[role="dialog"], [data-transaction-screen]'),
+      paymentScreen.getByRole("heading", {
+        name: "Add payment method",
+        exact: true,
+      }),
     ).toBeVisible();
-    await audit("payment method dialog");
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await audit("payment method screen");
+    await paymentScreen
+      .getByRole("button", { name: "Back", exact: true })
+      .click();
+    await expect(paymentScreen).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Add payment method", exact: true }),
+    ).toBeFocused();
     for (const section of ["insights", "transactions"]) {
       await page
         .getByRole("button", {

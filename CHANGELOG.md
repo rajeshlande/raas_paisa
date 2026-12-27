@@ -11,6 +11,17 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.4] — 2026-12-27
+
+### Added
+
+- Discover actual Chromium, backend and mobile Playwright suites in a CI regression check to guard account/demo routing and retain dedicated account coverage.
+
+### Fixed
+
+- Preserve backend/account test exclusions in the retained Chromium project: Playwright project-level testIgnore replaces the root list. Keep the eight gateway-backed specs in their dedicated port3002 suite rather than running them against the port3001 demo fixture.
+- Update dark-appearance and saved-payment-draft browser checks for the normal payment-method entry screen, including heading, no-dialog, explicit Back, saved-state and update-protection assertions; retain responsive accessibility coverage and original timeouts.
+
 ## [0.19.3] — 2026-12-21
 
 ### Added

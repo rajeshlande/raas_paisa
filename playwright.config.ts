@@ -1,16 +1,17 @@
 import { defineConfig } from "@playwright/test";
+const backendTestIgnore = [
+  "**/backend-http.spec.ts",
+  "**/z-personal-loans-http.spec.ts",
+  "**/z-settings-redesign-http.spec.ts",
+  "**/z-account-taxonomy-http.spec.ts",
+  "**/z-account-budget-http.spec.ts",
+  "**/z-account-wealth-http.spec.ts",
+  "**/zz-account-wealth-ui.spec.ts",
+  "**/zz-configuration-hub-http.spec.ts",
+];
 export default defineConfig({
   testDir: "./tests",
-  testIgnore: [
-    "**/backend-http.spec.ts",
-    "**/z-personal-loans-http.spec.ts",
-    "**/z-settings-redesign-http.spec.ts",
-    "**/z-account-taxonomy-http.spec.ts",
-    "**/z-account-budget-http.spec.ts",
-    "**/z-account-wealth-http.spec.ts",
-    "**/zz-account-wealth-ui.spec.ts",
-    "**/zz-configuration-hub-http.spec.ts",
-  ],
+  testIgnore: backendTestIgnore,
   webServer:
     process.env.RAAS_SKIP_LEGACY_FIXTURE === "1"
       ? undefined
@@ -28,7 +29,13 @@ export default defineConfig({
     },
     {
       name: "retained-demo-components",
-      testIgnore: ["**/real-entry.spec.ts", "**/backend-disabled.spec.ts"],
+      // Project-level testIgnore replaces, rather than extends, the root value.
+      // Keep gateway/account tests in playwright.backend.config.ts on port 3002.
+      testIgnore: [
+        ...backendTestIgnore,
+        "**/real-entry.spec.ts",
+        "**/backend-disabled.spec.ts",
+      ],
       use: { baseURL: "http://127.0.0.1:3001" },
     },
   ],
