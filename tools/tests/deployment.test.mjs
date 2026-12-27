@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import ts from "typescript";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, access } from "node:fs/promises";
 import { validateWorkerConfig, checkDeployment } from "../check-deployment.mjs";
 import { deploymentRequest } from "../deploy-cloudflare.mjs";
 const config = ts.parseConfigFileTextToJson(
@@ -118,4 +118,12 @@ test("quality jobs retain minifier/Edge build gates and configured local Worker 
     /npm run test:worker\n\s+- run: npm run test:worker:account/,
   );
   assert.match(workflow, /reports\/p8-remediation\/worker-account\.json/);
+});
+
+test("dependency updates stay manual without scheduled Dependabot configuration", async () => {
+  for (const file of [".github/dependabot.yml", ".github/dependabot.yaml"])
+    await assert.rejects(access(file), { code: "ENOENT" });
+  const policy = await readFile("SECURITY.md", "utf8");
+  assert.match(policy, /Dependency updates are owner-reviewed and manual/);
+  assert.match(policy, /Keep vulnerability alerts available for manual review/);
 });

@@ -28,6 +28,15 @@ export async function configurationPage(page: Page) {
   await page
     .getByRole("button", { name: "Configuration", exact: true })
     .click();
+  // Radix restores opener focus during mobile-navigation teardown. Wait for
+  // unmount before a caller focuses/presses Enter on a Configuration control.
+  await expect(
+    page.getByRole("dialog", {
+      name: "Workspace navigation",
+      exact: true,
+      includeHidden: true,
+    }),
+  ).toHaveCount(0);
 }
 export async function seedTaxonomy(page: Page) {
   await expect(page).toHaveURL(/\/dashboard/);

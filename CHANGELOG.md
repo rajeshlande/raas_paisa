@@ -11,6 +11,21 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.3] — 2026-12-21
+
+### Added
+
+- Guard the manual-update policy with a CI fixture that rejects reintroduced Dependabot YAML configuration.
+
+### Changed
+
+- Remove scheduled Dependabot version-update configuration and adopt owner-reviewed manual dependency updates. Document separately authenticated disabling of automatic security-update PRs and bot-only PR/branch cleanup; preserve vulnerability alerts, human work and merged history.
+
+### Fixed
+
+- Update retained mobile/PWA responsive checks to assert the normal payment-method screen and return through its Back action, instead of waiting for the removed Close dialog button. Keep320/390/768px coverage, overflow checks and original timeouts.
+- Wait for mobile-navigation dialog unmount in retained taxonomy setup before focusing editor controls, preventing delayed opener-focus restoration from stealing keyboard activation.
+
 ## [0.19.2] — 2026-12-21
 
 ### Added

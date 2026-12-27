@@ -13,7 +13,7 @@
 - `.github/workflows/quality.yml`: read-only CI on pushes/PRs and as a reusable workflow. It retains the full sequential Chromium/default/HTTP/performance checks, adds deployment-policy/tool tests, and separately builds/dry-runs/smoke-tests the Worker locally without cloud credentials.
 - `.github/workflows/deploy.yml`: **manual dispatch only**, default-branch source, typed `DEPLOY` confirmation, full reusable quality jobs, then an explicit protected GitHub environment. No push/PR/merge automatically deploys. No SQL migration or type-generation-against-hosted job exists.
 - `deploy:cloudflare`: refuses an implicit/unknown target or missing approval/credentials. Production additionally requires owner-reviewed release-gate approval. It builds without the deployment API token, then invokes OpenNext deployment for the selected target. **This command performs hosted writes when the owner deliberately enables/runs it later.** It was not run here.
-- Environment/key/dump/build ignores, empty `.env.example`/`.dev.vars.example`, a PR checklist, private security-reporting guidance and reviewable Dependabot update proposals. No license or Git author identity is invented.
+- Environment/key/dump/build ignores, empty `.env.example`/`.dev.vars.example`, a PR checklist, private security-reporting guidance and an owner-reviewed manual dependency-update policy (no scheduled Dependabot proposals). No license or Git author identity is invented.
 
 ## Local dependency/middleware remediation — 0.17.2
 
@@ -29,7 +29,7 @@ Before an authorized commit, inspect `git status --short --ignored`, `git diff -
 
 Review the following controls in the actual repository; local YAML/policy checks cannot prove they are enabled:
 
-1. Enable Actions, dependency alerts and private vulnerability reporting. Protect the default branch with required PR review and quality jobs; restrict bypasses. Review action version pins/dependency updates under your security policy. Dependabot does not auto-merge.
+1. Enable Actions, dependency alerts and private vulnerability reporting. Protect the default branch with required PR review and quality jobs; restrict bypasses. Review action version pins/dependency updates under your security policy. Dependabot version-update configuration is removed. Disable automatic security-update PRs in GitHub settings separately, while retaining vulnerability alerts for manual review. Do not auto-merge dependency updates.
 2. Create or review GitHub **Environments** named exactly `staging` and `production`. Configure allowed deployment branches, required reviewers and prevent-self-review where the repository plan supports them. **The YAML cannot create these protections.** Typed `DEPLOY` confirmation does not replace environment protection or security review.
 3. Review remote CI results against the intended source commit before approving a deployment. No hosted workflow execution, branch protection or environment setting was inspected in this follow-up.
 

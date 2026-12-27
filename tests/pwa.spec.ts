@@ -288,9 +288,20 @@ for (const width of [320, 390, 768])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      await page
-        .getByRole("button", { name: "Close dialog", exact: true })
-        .click();
+      const editor = page.locator("[data-entry-screen]");
+      await expect(editor).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(
+        editor.getByRole("heading", {
+          name: "Add payment method",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await editor.getByRole("button", { name: "Back", exact: true }).click();
+      await expect(editor).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Configure your workspace." }),
+      ).toBeVisible();
       await page
         .getByRole("button", { name: "Mobile overview", exact: true })
         .click();
