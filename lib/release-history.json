@@ -6,6 +6,67 @@
   },
   "releases": [
     {
+      "version": "0.19.2",
+      "date": "2026-12-21",
+      "sections": {
+        "Added": [
+          "Regression coverage for normal-screen editor navigation, explicit saves, no-save cancellation, focus restoration, command-palette isolation, light/dark accessibility at 320/1440px and retained confirmation dialogs. Update existing editor assertions to wait for screens rather than absent dialogs."
+        ],
+        "Changed": [
+          "Replace category, subcategory and payment-method add/rename pop-ups and personal-loan create/edit/repayment pop-ups with normal document-flow screens. Keep short archive/restore/delete/void and setup-review confirmations modal; preserve existing transaction, budget and net-worth screens.",
+          "Provide Back and Cancel, explicit save actions, document titles, heading focus, browser Back handling and workspace focus/scroll restoration. Hide and disable the underlying workspace while editing; retain draft/update protection, validation, online-only account writes, revision checks and uncertain-write recovery."
+        ],
+        "Fixed": []
+      }
+    },
+    {
+      "version": "0.19.1",
+      "date": "2026-12-21",
+      "sections": {
+        "Changed": [
+          "Redesign shared Settings for phone and desktop with a clear heading/context badge, desktop preference sidebar, three-section mobile navigation, visual Light/Dark/System radio cards, all four colour palettes and an explicitly illustrative live appearance preview. Preserve providers, preference keys, keyboard controls, hash/Back behavior, existing controls and Settings/Configuration ownership.",
+          "Refresh account identity/reporting-default cards and account-specific installation copy: private account records require a connection, installation is not an account backup and financial writes are never queued offline. Retain demo-only recovery/reset/logout controls and existing install handling."
+        ],
+        "Fixed": [
+          "Wrap long historical release-note paths and identifiers at narrow widths without hiding or truncating history."
+        ],
+        "Added": [
+          "Spec Kit feature013 scope and responsive Settings checks covering320/390/768/1440 light/dark, all palettes, native radio keyboard/System behavior, deep links, account-only data boundaries and no financial writes."
+        ]
+      }
+    },
+    {
+      "version": "0.19.0",
+      "date": "2026-12-21",
+      "sections": {
+        "Added": [
+          "Account-only interest-free lending and borrowing for friends/family/others: positive INR loans, optional due dates and notes, bounded direction/status/person searches, separate receivable/payable/overdue totals and partial repayment history. No transaction or net-worth effects, contact access, messages, interest or automatic local-data import.",
+          "Guarded personal-loan create/edit/delete and repayment/void actions with exact integer paise, stable per-draft UUIDs, expected revisions, explicit saved-state review after failed/uncertain writes, retained void history and no offline queue. Lazy account UI keeps the existing phone bottom navigation and protects in-memory forms through Back/Cancel, pending-save and update guards.",
+          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1–4 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
+        ],
+        "Changed": [
+          "Add reviewed additive lending RPC TypeScript signatures without fabricating regenerated Supabase output. Require the new schema objects on future local-stack type generation; generated database.types.ts stays unchanged until a real local stack is available.",
+          "Document the separate lending ledger, reviewed local-only schema activation, save/recovery limits and Spec Kit verification; index the new guide and update its exact-count documentation fixture."
+        ],
+        "Fixed": []
+      }
+    },
+    {
+      "version": "0.18.1",
+      "date": "2026-12-21",
+      "sections": {
+        "Added": [
+          "Regression coverage for real-account entry redirects, unknown-route 404, preserved local records, no-demo entry links and PWA precache privacy. Run retained demo-component suites on an isolated test-only loopback fixture; this fixture is not a production route or live Supabase certification."
+        ],
+        "Changed": [
+          "Make real Supabase accounts the public default: server redirects from root and legacy login/signup/recovery/dashboard paths; remove demo entry links from account setup/authentication, update installed-app launch/shortcut and offline retry navigation. Keep missing/invalid account configuration explicitly disabled, never simulate authentication."
+        ],
+        "Fixed": [
+          "Prevent public entry navigation from mounting the browser-local demo or using a saved demo identity. Preserve underlying demo components and browser-local records without deletion/import. Stop precaching navigation redirects to private account HTML; retain static-only PWA caching and private account/API network-only boundaries."
+        ]
+      }
+    },
+    {
       "version": "0.18.0",
       "date": "2026-12-21",
       "sections": {

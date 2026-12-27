@@ -236,7 +236,7 @@ test("installation instructions and offline setup status are available", async (
   ).toContainText("Add to Home Screen");
   await expect(
     page.locator('[role="dialog"], [data-transaction-screen]'),
-  ).toContainText("no real authentication, cloud sync or backup");
+  ).toContainText("account workspace requires internet access");
   await page.getByRole("button", { name: "Got it", exact: true }).click();
 });
 for (const width of [320, 390, 768])

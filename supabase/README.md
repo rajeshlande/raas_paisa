@@ -1,7 +1,7 @@
 # Canonical Supabase schema — one file to paste
 
 **Single maintained database source:** [`schema.sql`](schema.sql)  
-**Schema version:** `1.3.0` · **Revision:** `4`  
+**Schema version:** `1.4.0` · **Revision:** `5`  
 The schema version is independent of the application version.
 
 ## Apply to a fresh Supabase development project
@@ -10,7 +10,7 @@ The schema version is independent of the application version.
 2. Open **Supabase Dashboard → SQL Editor → New query**.
 3. Copy the **entire contents of `supabase/schema.sql`**, not the archived migration and not only the payload in the middle.
 4. Run as the project's **postgres database administrator**. The installer is not an application/API operation and is not granted to signed-in users.
-5. The final result should show `schema_version = 1.3.0`, `revision = 4`, and its actual database `applied_at` timestamp.
+5. The final result should show `schema_version = 1.4.0`, `revision = 5`, and its actual database `applied_at` timestamp.
 
 The file is plain SQL: no `psql` commands, includes, keys, external downloads or separate setup scripts. It expects the standard Supabase `auth.users`, `auth.uid()`, `anon` and `authenticated` objects. PostgreSQL's built-in SHA-256 is used; no extension needs installing. No Auth users or demo financial data are created. The original finance tables, indexes, grants, owner RLS, validation triggers and aggregate RPCs are included unchanged as step 1.
 
@@ -92,3 +92,7 @@ Step 4 adds owner-isolated wealth items and immutable observation revisions, def
 ## Application UI handoff after revision 4
 
 App v0.12.0 now supplies the account wealth UI over the unchanged revision-4 contract. **The full SQL file is byte-identical to the v0.11.0 API handoff**; do not invent another schema step for UI-only work. See [P7-WEALTH-UI.md](../docs/P7-WEALTH-UI.md) and the tracker for the local P7 exit and pending actual-stack/types/hosted gates. Nothing has been applied to a hosted project.
+
+## Revision 5 — separate personal lending ledger
+
+Step 5 adds account-only interest-free loans and retained partial-repayment/void history. Earlier payloads 1–4 stay unchanged. Owner-scoped API reads and one constrained security-definer write RPC enforce exact amounts, revisions, limits and no-history deletion; direct client table writes are denied. It does not create transactions or change budgets/net worth. See [PERSONAL-LOANS.md](../docs/PERSONAL-LOANS.md) for privilege review, full-file upgrade verification, manual RPC type-overlay limits and locally observed tests. No hosted SQL, deployment or actual-stack certification was performed for this step.

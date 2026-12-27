@@ -55,10 +55,10 @@ async function addCategory(page: Page, name: string) {
   await page.getByRole("button", { name: "Add category", exact: true }).click();
   await page.getByLabel("Category name", { exact: true }).fill(name);
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add category", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
 }
 test("Configuration has two sections and Settings has three; keyboard screen changes never write finance", async ({
   page,
@@ -125,7 +125,7 @@ for (const upgraded of [false, true])
     await page
       .getByRole("button", { name: "Save category name", exact: true })
       .click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
     await page
       .getByRole("button", { name: "Archive category Home hub", exact: true })
       .click();
@@ -198,10 +198,10 @@ test("legacy compatibility review is opt-in and optional child CRUD preserves re
     .getByLabel("Subcategory name", { exact: true })
     .fill("Hub groceries");
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add subcategory", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
   await expect(
     parent.locator('[data-child-name="Hub groceries"]'),
   ).toBeVisible();
@@ -234,12 +234,12 @@ test("category validation and quota failures retain a draft with no partial save
   await page.getByRole("button", { name: "Add category", exact: true }).click();
   await page.getByLabel("Category name", { exact: true }).fill("food & DRINKS");
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add category", exact: true })
     .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "already used",
-  );
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toContainText("already used");
   await page
     .getByLabel("Category name", { exact: true })
     .fill("Quota category");
@@ -253,10 +253,12 @@ test("category validation and quota failures retain a draft with no partial save
     };
   });
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add category", exact: true })
     .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toBeVisible();
   await expect(page.getByLabel("Category name", { exact: true })).toHaveValue(
     "Quota category",
   );
@@ -284,12 +286,12 @@ test("stale v2 child draft cannot overwrite a changed workspace", async ({
   await mutateTaxonomyFixture(page, (w) => w, false);
   const before = await finance(page);
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add subcategory", exact: true })
     .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "changed",
-  );
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toContainText("changed");
   await expect(
     page.getByLabel("Subcategory name", { exact: true }),
   ).toHaveValue("Stale child");
@@ -420,7 +422,7 @@ test("used category rename preserves history and does not allow deletion", async
   await page
     .getByRole("button", { name: "Save category name", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
   expect(
     await page.evaluate(() =>
       localStorage.getItem("raas_paisa_demo_transactions_v1"),
@@ -433,3 +435,156 @@ test("used category rename preserves history and does not allow deletion", async
     }),
   ).toBeDisabled();
 });
+
+for (const width of [320, 1440])
+  for (const mode of ["light", "dark"] as const)
+    test(`entry editors are normal screens with safe Back and explicit Save at ${width}px ${mode}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: mode });
+      await enter(page);
+      await seedTaxonomy(page);
+      const screen = page.locator("[data-entry-screen]");
+      async function checkScreen(title: string) {
+        await expect(screen).toBeVisible();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.getByRole("main")).toHaveCount(1);
+        await expect(
+          screen.getByRole("heading", { level: 1, name: title, exact: true }),
+        ).toBeFocused();
+        await expect(
+          page.getByRole("navigation", {
+            name: "Configuration sections",
+            exact: true,
+          }),
+        ).toHaveCount(0);
+        expect(
+          await screen.evaluate((el) => getComputedStyle(el).position),
+        ).toBe("static");
+        await page.keyboard.press("Control+k");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include("[data-entry-screen]")
+              .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+              .analyze()
+          ).violations,
+        ).toEqual([]);
+      }
+      const paymentAdd = page.getByRole("button", {
+        name: "Add payment method",
+        exact: true,
+      });
+      const before = await finance(page);
+      const url = page.url();
+      await paymentAdd.focus();
+      await paymentAdd.press("Enter");
+      await checkScreen("Add payment method");
+      await page
+        .getByLabel("Payment method name", { exact: true })
+        .fill("Not saved");
+      expect(await finance(page)).toBe(before);
+      await page.goBack();
+      await expect(screen).toHaveCount(0);
+      await expect(page).toHaveURL(url);
+      await expect(paymentAdd).toBeFocused();
+      expect(await finance(page)).toBe(before);
+      await paymentAdd.click();
+      await page
+        .getByLabel("Payment method name", { exact: true })
+        .fill("Screen wallet");
+      await screen
+        .getByRole("button", { name: "Add method", exact: true })
+        .click();
+      await expect(screen).toHaveCount(0);
+      await page
+        .getByRole("button", {
+          name: "Edit payment method Screen wallet",
+          exact: true,
+        })
+        .click();
+      await page
+        .getByLabel("Payment method name", { exact: true })
+        .fill("Discard this rename");
+      await screen.getByRole("button", { name: "Back", exact: true }).click();
+      await expect(
+        page.locator('[data-config-name="Screen wallet"]'),
+      ).toBeVisible();
+      await section(page, "Categories").click();
+      await page
+        .getByRole("button", { name: "Add category", exact: true })
+        .click();
+      await checkScreen("Add category");
+      await page
+        .getByLabel("Category name", { exact: true })
+        .fill("Screen category");
+      await screen
+        .getByRole("button", { name: "Add category", exact: true })
+        .click();
+      await expect(screen).toHaveCount(0);
+      await page
+        .getByRole("button", {
+          name: "Rename category Screen category",
+          exact: true,
+        })
+        .click();
+      await page
+        .getByLabel("Category name", { exact: true })
+        .fill("Screen renamed");
+      await screen
+        .getByRole("button", { name: "Save category name", exact: true })
+        .click();
+      const parent = page.locator('[data-category-name="Screen renamed"]');
+      await parent.locator("summary").click();
+      await parent
+        .getByRole("button", {
+          name: "Add subcategory to Screen renamed",
+          exact: true,
+        })
+        .click();
+      await checkScreen("Add subcategory");
+      await page
+        .getByLabel("Subcategory name", { exact: true })
+        .fill("Screen child");
+      await screen
+        .getByRole("button", { name: "Add subcategory", exact: true })
+        .click();
+      await expect(screen).toHaveCount(0);
+      await parent
+        .getByRole("button", {
+          name: "Rename subcategory Screen child",
+          exact: true,
+        })
+        .click();
+      await page
+        .getByLabel("Subcategory name", { exact: true })
+        .fill("Renamed child");
+      await screen
+        .getByRole("button", { name: "Save subcategory name", exact: true })
+        .click();
+      await expect(
+        parent.locator('[data-child-name="Renamed child"]'),
+      ).toBeVisible();
+      await parent
+        .getByRole("button", {
+          name: "Delete subcategory Renamed child",
+          exact: true,
+        })
+        .click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(screen).toHaveCount(0);
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+      await expect(
+        parent.locator('[data-child-name="Renamed child"]'),
+      ).toBeVisible();
+    });

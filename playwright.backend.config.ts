@@ -3,6 +3,8 @@ export default defineConfig({
   testDir: "./tests",
   testMatch: [
     "backend-http.spec.ts",
+    "z-personal-loans-http.spec.ts",
+    "z-settings-redesign-http.spec.ts",
     "z-account-taxonomy-http.spec.ts",
     "z-account-budget-http.spec.ts",
     "z-account-wealth-http.spec.ts",

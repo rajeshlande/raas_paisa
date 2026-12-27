@@ -1,13 +1,14 @@
 "use client";
+import {
+  EditorSurface,
+  EditorContent,
+  EditorTitle,
+  EditorDescription,
+} from "@/components/ui/editor-surface";
 import { useState, useRef, type ComponentProps } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+
 import {
   usageCount,
   type ConfigEntry,
@@ -303,25 +304,27 @@ export default function CategoryManager({
           />
         )}
       </details>
-      <Dialog
+      <EditorSurface
+        screen={editor?.action === "add" || editor?.action === "rename"}
+        busy={working || busy}
         open={!!editor}
         onOpenChange={(value) => {
           if (!value && !working && !busy) setEditor(null);
         }}
       >
-        <DialogContent className="hub-editor">
-          <DialogTitle>
+        <EditorContent className="hub-editor">
+          <EditorTitle>
             {editor?.action === "add"
               ? "Add category"
               : editor?.action === "rename"
                 ? "Edit category"
                 : `${editor?.action === "archive" ? "Archive" : editor?.action === "restore" ? "Restore" : "Delete"} category`}
-          </DialogTitle>
-          <DialogDescription>
+          </EditorTitle>
+          <EditorDescription>
             {editor?.action === "delete"
               ? "Permanently remove this unused category. Categories with history, children or budget allocations must be archived instead."
               : "Change future transaction choices. Existing transaction labels and totals stay recorded."}
-          </DialogDescription>
+          </EditorDescription>
           <form
             data-protect-draft
             onSubmit={(e) => {
@@ -375,8 +378,8 @@ export default function CategoryManager({
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </EditorContent>
+      </EditorSurface>
     </section>
   );
 }

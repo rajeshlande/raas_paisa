@@ -1,12 +1,13 @@
 "use client";
+import {
+  EditorSurface,
+  EditorContent,
+  EditorTitle,
+  EditorDescription,
+} from "@/components/ui/editor-surface";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import type { ConfigEntry } from "@/lib/configuration";
 import type { Transaction } from "@/lib/data";
 import type { ChildChange } from "@/lib/taxonomy";
@@ -184,14 +185,16 @@ export default function ChildManager({
       >
         Add subcategory
       </Button>
-      <Dialog
+      <EditorSurface
+        screen={add || rename}
+        busy={busy}
         open={!!editor}
         onOpenChange={(v) => {
           if (!v && !busy) setEditor(null);
         }}
       >
-        <DialogContent className="hub-editor">
-          <DialogTitle>
+        <EditorContent className="hub-editor">
+          <EditorTitle>
             {add
               ? "Add"
               : rename
@@ -202,12 +205,12 @@ export default function ChildManager({
                     ? "Restore"
                     : "Delete"}{" "}
             subcategory{editor?.child ? ` “${editor.child.name}”` : ""}
-          </DialogTitle>
-          <DialogDescription>
+          </EditorTitle>
+          <EditorDescription>
             {editor?.action === "delete"
               ? "Permanently remove this unused child. Used children must be archived instead."
               : "Changes apply within this expense parent. Renames and archives never rewrite recorded transaction labels."}
-          </DialogDescription>
+          </EditorDescription>
           <form
             data-protect-draft
             onSubmit={(e) => {
@@ -265,8 +268,8 @@ export default function ChildManager({
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </EditorContent>
+      </EditorSurface>
     </details>
   );
 }

@@ -21,17 +21,10 @@ try {
             .then((body) => bytes.set(url.pathname, gzipSync(body).length)),
         );
     });
-    if (route === "/dashboard")
-      await page.addInitScript(() =>
-        sessionStorage.setItem(
-          "raas_paisa_demo_session",
-          JSON.stringify({ name: "Demo User", email: "demo@example.test" }),
-        ),
-      );
     await page.goto("http://localhost:3000" + route);
     await page
       .getByRole("heading", {
-        name: route === "/login" ? "Welcome back." : "Recent transactions",
+        name: "Cloud accounts aren’t connected yet.",
       })
       .waitFor();
     await Promise.all(jobs);
@@ -73,7 +66,7 @@ try {
       {
         measurements,
         lab,
-        note: "Synthetic localhost results, not field INP or real-device verification.",
+        note: "Synthetic unconfigured account-entry redirects only. Not authenticated workspace, field INP or real-device verification. Original numerical caps retained.",
       },
       null,
       2,

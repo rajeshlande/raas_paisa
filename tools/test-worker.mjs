@@ -72,11 +72,15 @@ try {
     await delay(250);
   }
   assert.ok(ready, "Local workerd did not become ready");
-  await check("public login renders in workerd", async () => {
-    const r = await fetch(origin + "/login");
-    assert.equal(r.status, 200);
-    assert.match(await r.text(), /Welcome back\./);
-  });
+  await check(
+    "legacy login redirects to the real account entry in workerd",
+    async () => {
+      const r = await fetch(origin + "/login");
+      assert.equal(r.status, 200);
+      assert.equal(new URL(r.url).pathname, "/account/login");
+      assert.match(await r.text(), /Cloud accounts aren’t connected yet/);
+    },
+  );
   await check(
     "unconfigured account page renders privately in workerd",
     async () => {

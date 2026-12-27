@@ -4,12 +4,12 @@ export default function NotFound() {
   return (
     <div className="recovery-page">
       <header>
-        <Link href="/login" aria-label="raas paisa home">
+        <Link href="/account/login" aria-label="raas paisa home">
           <Brand />
         </Link>
         <nav aria-label="Recovery">
-          <Link href="/login">Demo login</Link>
-          <Link href="/dashboard">Dashboard</Link>
+          <Link href="/account/login">Sign in</Link>
+          <Link href="/account">Dashboard</Link>
         </nav>
       </header>
       <main>
@@ -17,17 +17,17 @@ export default function NotFound() {
         <h1>We can’t find that page.</h1>
         <p>
           The link may have moved or the address may be incomplete. Your saved
-          demo entries haven’t been changed.
+          entries haven’t been changed.
         </p>
         <div className="recovery-links">
-          <Link href="/dashboard">Go to dashboard</Link>
-          <Link href="/login">Back to demo login</Link>
-          <Link href="/signup">Create a demo workspace</Link>
+          <Link href="/account">Go to account</Link>
+          <Link href="/account/login">Back to sign in</Link>
+          <Link href="/account/signup">Create an account</Link>
         </div>
       </main>
       <footer>
         <span>© 2026 raas paisa</span>
-        <span>Browser-local demo · no bank connection</span>
+        <span>Online account · no bank connection</span>
       </footer>
     </div>
   );

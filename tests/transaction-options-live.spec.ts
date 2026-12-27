@@ -49,10 +49,10 @@ for (const upgraded of [false, true]) {
       .getByLabel("Category name", { exact: true })
       .fill("Live saved groceries");
     await other
-      .getByRole("dialog")
+      .locator("[data-entry-screen]")
       .getByRole("button", { name: "Add category", exact: true })
       .click();
-    await expect(other.getByRole("dialog")).toHaveCount(0);
+    await expect(other.locator("[data-entry-screen]")).toHaveCount(0);
     await page.bringToFront();
     await expect(
       page.getByRole("status").filter({ hasText: "Saved choices updated" }),

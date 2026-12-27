@@ -74,10 +74,10 @@ test("account hub reviews legacy upgrade and saves category/child edits without 
   await page.getByRole("button", { name: "Add category", exact: true }).click();
   await page.getByLabel("Category name", { exact: true }).fill(label);
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add category", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
   const parent = page.locator(`[data-category-name="${label}"]`);
   await expect(parent).toBeVisible();
   await parent.locator("summary").click();
@@ -86,10 +86,10 @@ test("account hub reviews legacy upgrade and saves category/child edits without 
     .click();
   await page.getByLabel("Subcategory name", { exact: true }).fill("Child hub");
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add subcategory", exact: true })
     .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
   await expect(parent.locator('[data-child-name="Child hub"]')).toBeVisible();
   const after = await config(page);
   expect(after.configuration.income).toEqual(before.configuration.income);
@@ -147,12 +147,12 @@ test("account category conflicts and offline writes keep drafts and perform no d
     ).status(),
   ).toBe(200);
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add category", exact: true })
     .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "changed",
-  );
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toContainText("changed");
   await expect(page.getByLabel("Category name", { exact: true })).toHaveValue(
     "Retained account draft",
   );
@@ -169,12 +169,12 @@ test("account category conflicts and offline writes keep drafts and perform no d
     .fill("Offline account category");
   await context.setOffline(true);
   await page
-    .getByRole("dialog")
+    .locator("[data-entry-screen]")
     .getByRole("button", { name: "Add category", exact: true })
     .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "online connection",
-  );
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toContainText("online connection");
   expect(await local(page)).toBe(demo);
   await context.setOffline(false);
 });
@@ -389,12 +389,18 @@ for (const width of [390, 1440]) {
     ]);
     await page.goto("/login");
     await expect(page.locator("html")).toHaveAttribute("data-colour", "purple");
-    await page
-      .getByRole("button", { name: "Explore the demo", exact: true })
-      .click();
+    await expect(page).toHaveURL(/\/account\/login$/);
+    await expect(
+      page.getByRole("heading", {
+        name: "Sign in to your account",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /demo/i })).toHaveCount(0);
+    await page.goto("/account");
     await expect(page.locator("html")).toHaveAttribute("data-colour", "purple");
     await expect(
-      page.getByRole("heading", { name: /^Recent transactions/ }),
+      page.getByRole("heading", { name: "Account transactions", exact: true }),
     ).toBeVisible();
   });
 }

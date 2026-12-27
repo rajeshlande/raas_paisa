@@ -1,17 +1,12 @@
-/* Demo-only public shell cache. Never cache financial data, API responses,
+/* Public static asset cache; no demo entry shell. Never cache financial data, API responses,
  * POST requests, auth callbacks, request credentials or third-party content.
  * /account and /api are network-only. Cloud data is never an offline demo.
  */
 const CACHE_PREFIX = "raas-paisa-public-shell-";
 const CACHE_NAME = CACHE_PREFIX + "__PWA_VERSION__";
 const STATIC_ASSETS = __PWA_ASSETS__;
-const SHELL_ROUTES = [
-  "/",
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/dashboard",
-];
+// Never precache entry redirects: following them would cache private account HTML.
+const SHELL_ROUTES = [];
 const PRECACHE = [...STATIC_ASSETS, ...SHELL_ROUTES];
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -19,6 +19,7 @@ import {
   Wallet,
   Sprout,
   Settings2,
+  HandCoins,
 } from "lucide-react";
 import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
@@ -60,11 +61,21 @@ const AccountTaxonomy = dynamic(() => import("./taxonomy"), {
 const AccountSettings = dynamic(() => import("./settings"), {
   loading: () => <p role="status">Loading account settings…</p>,
 });
+const PersonalLoans = dynamic(() => import("./loans"), {
+  loading: () => <p role="status">Loading lending & borrowing…</p>,
+});
 export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
   const { offline } = usePwa();
   const [section, navigate] = useHashPanel(
     "account",
-    ["transactions", "configuration", "budgets", "wealth", "settings"] as const,
+    [
+      "transactions",
+      "configuration",
+      "budgets",
+      "wealth",
+      "loans",
+      "settings",
+    ] as const,
     "transactions",
   );
   const [config, setConfig] = useState<CloudConfiguration | null>(null),
@@ -494,6 +505,16 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
                 </button>
               </nav>
               <Button
+                variant={section === "loans" ? "default" : "outline"}
+                size="sm"
+                aria-current={section === "loans" ? "page" : undefined}
+                disabled={busy}
+                onClick={() => navigate("loans")}
+              >
+                <HandCoins size={18} aria-hidden="true" />
+                Lending & borrowing
+              </Button>
+              <Button
                 variant="outline"
                 size="sm"
                 disabled={busy || loading}
@@ -551,6 +572,8 @@ export default function CloudWorkspace({ viewer }: { viewer: Viewer }) {
               ) : (
                 <WorkspaceLoading />
               )
+            ) : section === "loans" ? (
+              <PersonalLoans refresh={refresh} onBusy={setBusy} />
             ) : section === "wealth" ? (
               <AccountWealth refresh={refresh} onBusy={setBusy} />
             ) : (section === "budgets" || section === "configuration") &&

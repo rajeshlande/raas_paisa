@@ -283,10 +283,10 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
             (or localhost).
           </div>
           <p className="settings-copy">
-            The demo has no real authentication, cloud sync or backup. Its
-            entries stay in this browser and storage may be cleared or evicted.
-            The separate account workspace requires internet access; account
-            pages and financial responses are never stored in the offline cache.
+            The account workspace requires internet access. Signing in and
+            saving changes need a connection. Existing browser-local entries are
+            not imported automatically. Account pages and financial responses
+            are never stored in the offline cache.
           </p>
           <Button className="full-width" onClick={() => setGuide(false)}>
             Got it
@@ -307,7 +307,7 @@ export function PwaControl() {
       }
       title={
         offline
-          ? "Offline · local demo"
+          ? "Offline · account connection unavailable"
           : installed
             ? "Installed app"
             : "Install app"
@@ -333,7 +333,7 @@ export function OfflineStatus({ account = false }: { account?: boolean }) {
     </div>
   ) : null;
 }
-export function PwaSettings() {
+export function PwaSettings({ account = false }: { account?: boolean }) {
   const { install, installed, ready, offline } = usePwa();
   return (
     <section className="card settings-card pwa-settings">
@@ -342,8 +342,9 @@ export function PwaSettings() {
       </span>
       <h2>Your ledger, on your home screen</h2>
       <p className="settings-copy">
-        Add raas paisa to your home screen. The public demo shell and your
-        browser-local entries can work offline after setup.
+        {account
+          ? "Keep raas paisa close with a home-screen shortcut. Account data stays online; opening and changing financial records requires a connection."
+          : "Add raas paisa to your home screen. The public demo shell and your browser-local entries can work offline after setup."}
       </p>
       <div className="pwa-state-list">
         <span>
@@ -352,13 +353,17 @@ export function PwaSettings() {
         </span>
         <span>
           <ShieldCheck size={16} />
-          {ready ? "Offline setup ready" : "Offline setup pending"}
+          {account
+            ? "Account data stays online"
+            : ready
+              ? "Offline setup ready"
+              : "Offline setup pending"}
         </span>
       </div>
       <p className="settings-copy">
-        Installing does not create a backup or a real account. Data belongs to
-        this browser profile; private mode, clearing storage or uninstalling may
-        remove it.
+        {account
+          ? "Installing does not create an account backup or enable offline financial access. Account writes are never queued offline. Browser-local recovery exports and sample resets do not back up your account."
+          : "Installing does not create a backup or a real account. Data belongs to this browser profile; private mode, clearing storage or uninstalling may remove it."}
       </p>
       <Button variant="outline" onClick={install}>
         <Download size={16} />

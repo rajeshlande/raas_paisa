@@ -1,12 +1,14 @@
 # raas paisa
 
+**Current entry flow:** `/` opens the real account workspace (or its sign-in/setup gate). Legacy `/login`, `/signup`, `/forgot-password` and `/dashboard` URLs redirect to `/account` routes. Demo login/exploration entry points are removed; old browser-local records remain untouched and are not automatically imported. Supabase runtime settings are still required. See [account entry scope](docs/specs/011-real-account-entry/spec.md).
+
 ## Documentation
 
 All project guides and phase notes are organized in **[docs/](docs/README.md)**. Start with the index for setup, deployment, backend, roadmap, status and verification guidance. Root Markdown is limited to this overview, maintenance rules, security policy and the generated changelog; database-local READMEs remain beside their SQL files.
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](docs/EVIDENCE.md) for preservation and regeneration.
 
-A responsive, India-first income and expense tracker with a calm light interface. Includes the **browser-local demo** and a separate **integration-ready Supabase account area**. The preview is not connected to a live project or deployed as a financial service.
+A responsive, India-first income and expense tracker with a calm light interface. The public app uses the **Supabase account area**; underlying browser-local demo components remain only as retained implementation/test coverage, without a public demo entry. This workspace preview has no live Supabase configuration.
 
 ## Mobile-first PWA
 
@@ -18,11 +20,11 @@ Local v0.12.2 disposable real-Supabase verification and generated types: [P8-LOC
 
 ## Preview
 
-Open the running website and choose **Explore the demo**. The signup and login forms also lead to the demo dashboard using fictional details.
+Open the running website. It enters `/account`, which verifies the account session or redirects to real sign-in. Until all required runtime settings are configured, an explicit disabled setup screen is shown; no demo authentication is substituted.
 
-### Browser-local demo
+### Retained browser-local components (no public demo entry)
 
-- `/signup`, `/login`, `/forgot-password`, and `/dashboard` using Next.js App Router.
+- Former `/signup`, `/login`, `/forgot-password` and `/dashboard` demo entry routes now redirect to real account routes. The component inventory below documents retained code exercised only in the isolated legacy test app.
 - Clearly labeled simulated signup/login, password visibility, validation, reset-email preview and logout. A client-side demo session controls navigation; this is **not secure access control**.
 - Dashboard with recorded balance, monthly income, expenses, savings rate, monthly cash-flow bars and category donut.
 - **Monthly budgets** in the offline demo: overall caps plus opt-in category allocations, full-month spending/remaining, Unallocated/Not budgeted/zero-allocation states and confirmed Copy previous month. See [P5-BUDGETS.md](docs/P5-BUDGETS.md) for the explicit upgrade, storage and scope limits.
@@ -40,17 +42,17 @@ Open the running website and choose **Explore the demo**. The signup and login f
 - **Collapsible desktop sidebar:** remembers the display preference in this browser; mobile retains the full labelled drawer and bottom tabs.
 - **Entry details:** select a description to review the saved amount, category, date, payment method and note. Edit remains explicit-save; delete still requires confirmation. Cash-flow and category charts have expandable data tables.
 
-## Supabase backend — prepared, not connected
+## Supabase backend — runtime configuration required
 
-See **[BACKEND.md](docs/BACKEND.md)** for the architecture, migration, API contract, setup and pending live-project checks. Open `/account/login` (also linked from demo login) to see the account boundary; it explains that cloud actions are disabled until configured.
+See **[BACKEND.md](docs/BACKEND.md)** for the architecture, migration, API contract, setup and pending live-project checks. Open `/account/login` for real sign-in; it explains that account actions are disabled until runtime settings are configured.
 
 Implemented: server-only Supabase SSR cookie sessions, PKCE confirmation/recovery callback, verified-user finance APIs, per-user RLS and explicit grants, database validation/history guards, revision-checked writes, server pagination/aggregates and a separate online account workspace. No admin/service-role client or automatic demo import exists.
 
-Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `APP_ORIGIN` **on the server only**, after reviewing/applying the migration to a development project. Missing/invalid settings fail closed. No hosted Supabase project, human account or external email was created/sent here; disposable local Auth test users were created and removed in the documented v0.12.2 verification. Do not treat the existing demo login as real authentication.
+Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `APP_ORIGIN` **on the server only**, after reviewing/applying the migration to a development project. Missing/invalid settings fail closed. No hosted Supabase project, human account or external email was created/sent here; disposable local Auth test users were created and removed in the documented v0.12.2 verification. The removed public demo login is not used for real authentication.
 
-## Important demo boundaries
+## Retained legacy demo boundaries (implementation/test reference)
 
-**Use made-up credentials and transactions only.** Passwords are not saved or verified. No actual accounts are created and no emails are sent. There are no banking connections.
+**In the isolated legacy test app only, use made-up credentials and transactions.** Its simulated passwords are not saved or verified and it creates no real accounts or emails. These limitations do not describe the real `/account` authentication flow. There are no banking connections.
 
 The session name/email are in this tab's session storage. Transaction overrides and configuration are in this browser origin's local storage and are shared across all demo logins on that browser. They are **not private per-user cloud data**, encrypted storage, cross-device sync, or a durable backup. Sign-out does not delete transactions. Clearing browser storage removes overrides; sample entries reappear when no overrides exist. Reset sample data replaces saved entries, after confirmation. Export CSV first if you want to keep demo entries.
 
@@ -82,7 +84,7 @@ npm run dev -- --port 3000
 # Production preview
 npm run build
 npm start -- --port 3000
-# Checks (browser tests expect the site on port 3000)
+# Checks (production app on3000; Playwright starts isolated legacy fixture on3001)
 npm run typecheck
 npx playwright install --with-deps chromium
 npm run test:e2e
@@ -199,7 +201,7 @@ See **[RELEASING.md](docs/RELEASING.md)** for the exact release workflow, versio
 
 ## Single-file Supabase schema
 
-**Use `supabase/schema.sql` — schema version 1.3.0 / revision 4 — as the sole maintained database definition.** Paste the entire file into Supabase SQL Editor as the project database administrator, initially on a fresh development project. It records installed versions/checksums in an administrator-only ledger and skips matching applied steps on rerun without rewriting user records. Future schema work appends immutable versioned steps to this same file.
+**Use `supabase/schema.sql` — schema version 1.4.0 / revision 5 — as the sole maintained database definition.** Paste the entire file into Supabase SQL Editor as the project database administrator, initially on a fresh development project. It records installed versions/checksums in an administrator-only ledger and skips matching applied steps on rerun without rewriting user records. Future schema work appends immutable versioned steps to this same file.
 
 `npm run db:schema:check` enforces file/version/checksum consistency before builds. `npm run test:schema` checks the canonical SQL against PostgreSQL/WASM, including the original finance/RLS behavior and installer lifecycle. CLI migration application is disabled to prevent two competing sources. The original SQL is retained under `supabase/archive/` only for historical reference.
 
@@ -297,3 +299,7 @@ Version 0.11.0 adds owner-isolated manual asset/liability ledger APIs: atomic in
 Version **0.12.0** adds **Account → Wealth**: exact manual assets/positive debts, as-of/unknown/stale totals, archived balance disclosure, item metadata, dated valuation corrections, explicit zero closure, cursor history and completed-month trend tables. Failed/offline/conflicting drafts remain in memory; uncertain responses lock retry until an explicit stable-ID/current-state check. No demo data import, browser finance persistence, offline write queue or transaction/budget side effect. See [P7-WEALTH-UI.md](docs/P7-WEALTH-UI.md).
 
 This v0.12.0 handoff is historical. [P8-LOCAL-STACK.md](docs/P8-LOCAL-STACK.md) records subsequent real local Supabase/generated-type/concurrency/logical-restore verification at v0.12.2. Consult the [tracker](docs/IMPLEMENTATION-TRACKER.md) for current phase status and unresolved hosted/security/recovery/device gates. No hosted SQL or deployment occurred; canonical schema remains 1.3.0/revision 4.
+
+## Personal lending and borrowing — v0.19.0, account-only
+
+The account workspace now has a separate **Lending & borrowing** ledger for interest-free INR loans, partial repayments and retained repayment history. It shows **People owe you** and **You owe people** totals; explicit correction/void/delete guards protect saved balances. It never automatically changes transactions, budgets or net worth, reads contacts, sends messages or imports local-demo data. Schema revision5 is prepared locally only; actual hosted activation is a separate authorized action. See [usage, schema activation and verification limits](docs/PERSONAL-LOANS.md) and the [implementation tracker](docs/IMPLEMENTATION-TRACKER.md) for release status.

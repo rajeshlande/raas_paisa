@@ -1,6 +1,7 @@
 "use client";
 import SettingsWorkspace from "@/components/settings-workspace";
 import { PwaSettings } from "@/components/pwa-provider";
+import { UserRound, ShieldCheck } from "lucide-react";
 import type { Viewer } from "@/lib/viewer";
 export default function AccountSettings({
   viewer,
@@ -15,12 +16,20 @@ export default function AccountSettings({
       onConfigure={onConfigure}
       appData={
         <div className="settings-grid">
-          <section className="card settings-card">
-            <h2>Your account workspace</h2>
-            <p>
-              Signed-in account settings and reporting defaults. Financial
-              changes require a connection.
-            </p>
+          <section className="card settings-card account-settings-card">
+            <header className="settings-section-heading">
+              <div>
+                <h2>Your account workspace</h2>
+                <p>Your identity and fixed reporting defaults.</p>
+              </div>
+              <span className="settings-section-symbol" aria-hidden="true">
+                <UserRound size={21} />
+              </span>
+            </header>
+            <div className="account-settings-status">
+              <ShieldCheck size={16} aria-hidden="true" />
+              Signed in · financial changes require a connection
+            </div>
             <dl className="settings-list">
               <div>
                 <dt>Name</dt>
@@ -50,7 +59,7 @@ export default function AccountSettings({
               are fixed reporting defaults, not editable settings.
             </p>
           </section>
-          <PwaSettings />
+          <PwaSettings account />
         </div>
       }
     />

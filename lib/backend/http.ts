@@ -86,6 +86,19 @@ export async function readJson(
 }
 export function dbFailure(error: { code?: string } | null) {
   if (!error) return;
+  if (error.code === "P7201")
+    throw new ApiError(
+      409,
+      "Reload the current app for personal loan format1.",
+      "UPGRADE_REQUIRED",
+    );
+  if (error.code === "P7202")
+    throw new ApiError(
+      409,
+      "This loan changed. Your input is kept; check the saved loan and repayment history before retrying.",
+    );
+  if (error.code === "P7204")
+    throw new ApiError(404, "This loan or repayment is unavailable.");
   if (error.code === "P7101")
     throw new ApiError(
       409,

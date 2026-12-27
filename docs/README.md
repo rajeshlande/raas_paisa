@@ -86,3 +86,15 @@ Current user correction: **Configuration** contains Payment methods and Categori
 ## Mobile Add entry icon — feature010 (v0.18.0)
 
 [Requirements](specs/010-mobile-add-icon/spec.md), [Spec Kit plan](specs/010-mobile-add-icon/plan.md), [tasks](specs/010-mobile-add-icon/tasks.md) and [verification](specs/010-mobile-add-icon/convergence.md). Mobile floating entry control is plus-icon-only with its existing accessible name and48px touch target; desktop actions and financial behavior are unchanged. Included in local v0.18.0. Earlier performance/release holds and subsequent rechecks are retained in the implementation tracker.
+
+## Real account entry
+
+- [Requirements and boundaries](specs/011-real-account-entry/spec.md), [implementation and test plan](specs/011-real-account-entry/plan.md), [tasks and verification](specs/011-real-account-entry/tasks.md).
+
+## Personal lending and borrowing — feature012 (v0.19.0)
+
+[Usage, schema activation and verification limits](PERSONAL-LOANS.md), [requirements](specs/012-personal-loans/spec.md), [Spec Kit plan](specs/012-personal-loans/plan.md) and [tasks](specs/012-personal-loans/tasks.md). Account-only separate manual ledger; no automatic transaction/net-worth effects or hosted execution. Release status belongs to the implementation tracker.
+
+## Responsive Settings — feature013 (v0.19.1)
+
+[Requirements](specs/013-responsive-settings/spec.md), [Spec Kit plan](specs/013-responsive-settings/plan.md) and [tasks](specs/013-responsive-settings/tasks.md) and [implementation/verification](specs/013-responsive-settings/convergence.md). Shared responsive presentation work preserves account/data boundaries and Settings/Configuration ownership; progress belongs only to the implementation tracker.

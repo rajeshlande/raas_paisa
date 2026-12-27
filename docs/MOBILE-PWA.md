@@ -9,13 +9,13 @@ The v0.13.0 redesign follows the **calm pocket ledger** direction selected by th
 - Actual reporting-month and chart-period controls meet 44px touch heights, as do phone action controls. Native form fields keep >=16px editable text to avoid iOS focus zoom; pinch zoom is not disabled.
 - Four labelled bottom tabs remain in the demo. The existing account sections now use a fixed four-item phone tab bar rather than wrapping in the content. Desktop navigation is retained.
 - Safe-area-aware page/chrome spacing, dynamic-viewport metadata, scroll clearance and a reachable full-page transaction action row. Save/delete/Back behaviour, failed drafts and native date/decimal inputs remain unchanged.
-- Installation access on demo login and account entry/workspace. Android native prompt when available, browser-menu fallback otherwise, and iPhone/iPad Safari instructions. Prompt acceptance is no longer mistaken for completed installation.
+- Installation access on real account entry/workspace; retained demo components are test-only. Android native prompt when available, browser-menu fallback otherwise, and iPhone/iPad Safari instructions. Prompt acceptance is no longer mistaken for completed installation.
 - Offline update requests announce reconnection without activation/reload or opening install instructions. App updates remain user-triggered; finish/cancel open forms first.
 - Account offline status explains that a connection is required and writes are not queued; adding a new transaction is disabled while the browser reports offline. Reachability can still fail while navigator.onLine is true; existing API errors retain drafts and explicit retry rules.
 
 ## Offline and launch boundaries
 
-The manifest intentionally still starts at `/login`, the **separate demo** entry. Installation does not turn the demo into a signed-in account or backup. Once the public shell is ready, demo records can work offline in that browser. Account pages and APIs remain network-only and never enter the offline cache. No account-offline write queue, cross-device sync claim or automatic demo import was added.
+The manifest starts at `/account`, as does the dashboard shortcut. Legacy `/login` redirects to real account sign-in. Installation is not authentication or a backup. Only public static assets/offline notice are precached; no navigation redirects or account HTML are cached. Account pages and APIs remain network-only. No account-offline write queue or automatic local-data import was added. Older already-open tabs may still use an earlier worker until the existing user-approved update flow completes; do not clear browser financial storage to force an update.
 
 On iOS/iPadOS use Safari → Share → Add to Home Screen (Open as Web App when offered). On Android Chrome/Edge use the available install prompt or browser menu. HTTPS and browser support are required. Embedded previews may not expose installation; open the deployed origin directly in a browser tab. Uninstalling/clearing browser storage may delete demo data. Neither installation nor a cached shell is a financial-data backup.
 
@@ -53,7 +53,7 @@ npm run test:docs
 npm run release:verify
 ```
 
-`test:mobile:webkit` runs phone/install lifecycle tests and the existing PWA offline/cache suite against desktop WebKit with touch emulation. Chromium runs phone viewport tests and the full existing suite. The HTTP runner owns disposable local fixture servers and never connects to a real Supabase project. Synthetic install events test application state, not the operating system's install UI. CI now has a dedicated WebKit job and retains its generated evidence for14days. No remote CI run was performed here.
+`test:mobile:webkit` separates real-account entry tests on production port3000 from retained demo component/PWA tests in the loopback-only fixture on3001. Both use desktop WebKit with touch emulation. Chromium runs phone viewport tests and the full existing suite. The HTTP runner owns disposable local fixture servers and never connects to a real Supabase project. Synthetic install events test application state, not the operating system's install UI. CI now has a dedicated WebKit job and retains its generated evidence for14days. No remote CI run was performed here.
 
 Build/Worker checks, performance samples, failures and corrected reruns are recorded honestly in ignored `reports/mobile-pwa/verification.json` and logs; [evidence storage](EVIDENCE.md) explains retention. Browser screenshots and downloadable ZIPs are preserved outside the project at handoff. Existing performance caps were not increased. Automated Axe checks and a simulated keyboard-height viewport do not certify accessibility, native keyboard geometry or field INP.
 
@@ -66,7 +66,7 @@ Use fictional data/test accounts on staging. Record actual device/OS/browser ver
 - [ ] Mid-range Android Chrome: prompt acceptance/dismissal/menu fallback, standalone launch, keyboard decimal/date input and back behaviour.
 - [ ] Real keyboards: description/note focus, amount decimal input, scroll to Save, browser toolbar/keyboard resize without obscuring actions; no implicit writes when leaving.
 - [ ] Accessibility: VoiceOver/TalkBack names/order, 200% text/zoom, reduced motion and high-contrast/reduced-transparency preferences; no clipped critical values or focus under fixed bars.
-- [ ] Demo: complete setup online, airplane-mode reload/create/edit, exit/reopen; browser eviction/uninstall warnings understood and export checked before deletion.
+- [ ] Retained legacy components (test fixture only): complete setup online, airplane-mode reload/create/edit, exit/reopen; do not mistake these checks for production account offline support.
 - [ ] Update: finish/cancel a dirty form before activation; dismiss/defer update, offline reconnect and rollback behaviour without losing unsaved input.
 - [ ] Configured account: real hosted email confirmation/recovery/PKCE/session refresh, offline failures with retained drafts/no queued writes, private response headers and two-owner isolation through the intended Worker origin.
 

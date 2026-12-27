@@ -58,5 +58,5 @@ await fs.writeFile(
     .replace("__PWA_ASSETS__", JSON.stringify(assets)),
 );
 console.log(
-  `PWA worker ${version}: ${assets.length} public assets +5 anonymous demo shell routes. No live responses or financial records cached.`,
+  `PWA worker ${version}: ${assets.length} public assets +0 navigation routes. No live responses or financial records cached.`,
 );

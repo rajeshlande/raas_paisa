@@ -1,5 +1,6 @@
 "use client";
 import "./configuration-workspace.css";
+import "./settings-workspace.css";
 import { type ReactNode } from "react";
 import { useHashPanel } from "./ui/use-hash-panel";
 import dynamic from "next/dynamic";
@@ -9,6 +10,8 @@ import {
   Info,
   ShieldCheck,
   ArrowRight,
+  ChevronRight,
+  LockKeyhole,
 } from "lucide-react";
 import { AppearanceSettings } from "./appearance-settings";
 import { Button } from "./ui/button";
@@ -47,43 +50,65 @@ export default function SettingsWorkspace({
   const current = sections.find((item) => item.id === section)!;
   return (
     <section className="settings-hub" aria-label="App settings">
-      <header className="hub-heading">
-        <div>
-          <p className="eyebrow">MAKE IT YOURS</p>
-          <h2>Your app, your preferences.</h2>
-          <p>
-            Choose your appearance, manage app and data settings, or check
-            version and release information.
-          </p>
+      <header className="hub-heading settings-heading">
+        <div className="settings-title">
+          <span className="settings-title-icon" aria-hidden="true">
+            <Settings2 size={25} />
+          </span>
+          <div>
+            <p className="eyebrow">YOUR POCKET LEDGER</p>
+            <h2>Settings</h2>
+            <p>A comfortable space for the way you keep track.</p>
+          </div>
         </div>
         <span className="hub-storage">
           <ShieldCheck size={16} aria-hidden="true" />
           {account ? "Account · online saves" : "Demo · this browser only"}
         </span>
-        <Button variant="outline" onClick={onConfigure}>
-          Open app configuration
-          <ArrowRight size={16} aria-hidden="true" />
-        </Button>
       </header>
-      <div className="hub-layout">
-        <nav className="hub-navigation" aria-label="Settings sections">
-          {sections.map(({ id, label, hint, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={section === id}
-              onClick={() => setSection(id)}
-            >
-              <Icon size={20} aria-hidden="true" />
-              <span>
-                <strong>{label}</strong>
-                <small>{hint}</small>
-              </span>
-            </button>
-          ))}
-        </nav>
+      <div className="hub-layout settings-shell">
+        <aside className="settings-sidebar">
+          <p className="settings-nav-label">PREFERENCES</p>
+          <nav className="hub-navigation" aria-label="Settings sections">
+            {sections.map(({ id, label, hint, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={label}
+                aria-pressed={section === id}
+                aria-controls="settings-section-panel"
+                onClick={() => setSection(id)}
+              >
+                <span className="settings-nav-icon">
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <span className="settings-nav-copy">
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </span>
+                <ChevronRight
+                  className="settings-nav-arrow"
+                  size={16}
+                  aria-hidden="true"
+                />
+              </button>
+            ))}
+          </nav>
+          <div className="settings-config">
+            <h3>Your lists, organised.</h3>
+            <p>
+              Payment methods and categories have their own home in
+              Configuration.
+            </p>
+            <Button variant="outline" onClick={onConfigure}>
+              Open app configuration
+              <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        </aside>
         <div
           className="hub-content"
+          id="settings-section-panel"
           role="region"
           aria-label={`${current.label} settings`}
           key={section}
@@ -98,7 +123,9 @@ export default function SettingsWorkspace({
         </div>
       </div>
       <footer className="hub-fixed-defaults">
+        <LockKeyhole size={15} aria-hidden="true" />
         <p>
+          Preferences change how the app looks, not your financial records.
           Payment methods and categories are managed separately in
           Configuration.
         </p>

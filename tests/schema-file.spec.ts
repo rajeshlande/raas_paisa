@@ -52,9 +52,9 @@ test.afterEach(async () => {
 });
 test("canonical metadata and immutable payload checksum agree; drift fails validation", async () => {
   const parsed = checkSchema(sql);
-  expect(parsed.version).toBe("1.3.0");
-  expect(parsed.revision).toBe(4);
-  expect(parsed.steps).toHaveLength(4);
+  expect(parsed.version).toBe("1.4.0");
+  expect(parsed.revision).toBe(5);
+  expect(parsed.steps).toHaveLength(5);
   expect(
     parsed.steps.slice(0, 3).map((step: { checksum: string }) => step.checksum),
   ).toEqual([
@@ -78,11 +78,11 @@ test("canonical metadata and immutable payload checksum agree; drift fails valid
   ).toThrow(/checksum/);
   expect(() =>
     checkSchema(
-      sql.replace("-- Schema-Version: 1.3.0", "-- Schema-Version: 1.4.0"),
+      sql.replace("-- Schema-Version: 1.4.0", "-- Schema-Version: 1.5.0"),
     ),
   ).toThrow(/latest/);
   expect(() =>
-    checkSchema(sql.replace("where revision > 4)", "where revision > 5)")),
+    checkSchema(sql.replace("where revision > 5)", "where revision > 6)")),
   ).toThrow(/guard/);
 });
 test("same file can be rerun without changing entries, revisions or version timestamps", async () => {
@@ -129,7 +129,7 @@ test("newer recorded schema blocks an older file and preserves data", async () =
   await db.exec(sql);
   await seed();
   await db.exec(
-    `insert into finance_private.schema_versions(revision,version,checksum) values(5,'1.4.0',repeat('a',64));`,
+    `insert into finance_private.schema_versions(revision,version,checksum) values(6,'1.5.0',repeat('a',64));`,
   );
   await rejectScript(sql, /newer than this file/);
   expect(
@@ -195,6 +195,7 @@ test("version ledger cannot be read or forged by anonymous or signed-in API role
     { revision: 2 },
     { revision: 3 },
     { revision: 4 },
+    { revision: 5 },
   ]);
 });
 test("an appended upgrade step preserves existing rows and a failed upgrade rolls back as a unit", async () => {
@@ -204,13 +205,13 @@ test("an appended upgrade step preserves existing rows and a failed upgrade roll
   const payload =
     "create table finance_private.schema_upgrade_probe(id integer primary key);";
   const checksum = createHash("sha256").update(payload).digest("hex");
-  const block = `do $upgrade$ begin if not exists(select 1 from finance_private.schema_versions where revision=5) then execute $payload$${payload}$payload$;insert into finance_private.schema_versions(revision,version,checksum) values(5,'1.4.0','${checksum}');end if;end $upgrade$;\n`;
+  const block = `do $upgrade$ begin if not exists(select 1 from finance_private.schema_versions where revision=6) then execute $payload$${payload}$payload$;insert into finance_private.schema_versions(revision,version,checksum) values(6,'1.5.0','${checksum}');end if;end $upgrade$;\n`;
   const upgraded = sql
-    .replace("where revision > 4)", "where revision > 5)")
-    .replace("schema_versions) <> 4", "schema_versions) <> 5")
+    .replace("where revision > 5)", "where revision > 6)")
+    .replace("schema_versions) <> 5", "schema_versions) <> 6")
     .replace(
-      "where revision=4 and version='1.3.0'",
       "where revision=5 and version='1.4.0'",
+      "where revision=6 and version='1.5.0'",
     )
     .replace(
       "-- Append future complete versioned steps ABOVE",
@@ -237,7 +238,7 @@ test("an appended upgrade step preserves existing rows and a failed upgrade roll
         "select count(*)::int as n from finance_private.schema_versions",
       )
     ).rows,
-  ).toEqual([{ n: 4 }]);
+  ).toEqual([{ n: 5 }]);
   await db.exec(upgraded);
   expect(
     (await db.query("select amount from public.finance_transactions")).rows,
@@ -248,6 +249,6 @@ test("an appended upgrade step preserves existing rows and a failed upgrade roll
         "select max(revision) as v from finance_private.schema_versions",
       )
     ).rows,
-  ).toEqual([{ v: 5 }]);
+  ).toEqual([{ v: 6 }]);
   await rejectScript(sql, /newer than this file/);
 });

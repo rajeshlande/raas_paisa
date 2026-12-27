@@ -27,6 +27,7 @@ export function useHashPanel<T extends string>(
   if (base === "account") {
     if (/^#account-wealth(?:\/|$)/.test(current)) panel = "wealth" as T;
     if (/^#account-budgets(?:\/|$)/.test(current)) panel = "budgets" as T;
+    if (/^#account-loans(?:\/|$)/.test(current)) panel = "loans" as T;
     if (/^#(?:add|edit)-transaction$/.test(current)) panel = lastPanel.current;
   }
   lastPanel.current = panel;

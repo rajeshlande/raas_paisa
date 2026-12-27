@@ -491,3 +491,35 @@ test("configured account appearance is persistent and accessible in dark mode", 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
+
+test("public entry aliases lead to real account forms, never a demo login", async ({
+  page,
+}) => {
+  for (const [path, heading] of [
+    ["/", "Sign in to your account"],
+    ["/login", "Sign in to your account"],
+    ["/signup", "Create your account"],
+    ["/forgot-password", "Reset your password"],
+    ["/dashboard", "Sign in to your account"],
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { name: heading, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.locator('a[href="/login"],a[href="/dashboard"]'),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /demo/i })).toHaveCount(0);
+  }
+});
+
+test("root verifies the real account session before opening the workspace", async ({
+  page,
+}) => {
+  await login(page.request);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(
+    page.getByRole("heading", { name: "Account transactions", exact: true }),
+  ).toBeVisible();
+});

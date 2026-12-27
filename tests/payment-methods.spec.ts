@@ -228,7 +228,7 @@ test("keyboard custom edit is explicit and Cancel preserves the stored list", as
     .fill("Keyboard wallet");
   expect(await storage(page)).toBe(before);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
   await expect(add).toBeFocused();
   expect(await storage(page)).toBe(before);
 });
@@ -290,7 +290,7 @@ test("legacy cross-tab setup review refuses a stale list and keeps the other tab
     .getByLabel("Payment method name", { exact: true })
     .fill("Other tab wallet");
   await other.getByRole("button", { name: "Add method", exact: true }).click();
-  await expect(other.getByRole("dialog")).toHaveCount(0);
+  await expect(other.locator("[data-entry-screen]")).toHaveCount(0);
   const before = await storage(other);
   await page.bringToFront();
   await page.getByRole("button", { name: /^Add \d+ missing methods$/ }).click();

@@ -51,7 +51,7 @@ test("clean PWA build creates the ignored offline shell from maintained source",
   );
   assert.match(
     await readFile(path.join(root, "public/offline.html"), "utf8"),
-    /Open saved demo/,
+    /Try your account again/,
   );
 });
 

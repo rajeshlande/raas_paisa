@@ -2,9 +2,9 @@
   "id": "/",
   "name": "raas paisa",
   "short_name": "raas paisa",
-  "description": "Your income and expenses, a little clearer. Browser-local demo.",
+  "description": "Your income and expenses, a little clearer. Secure online account.",
   "lang": "en-IN",
-  "start_url": "/login",
+  "start_url": "/account",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f8faf8",
@@ -34,7 +34,7 @@
     {
       "name": "Open dashboard",
       "short_name": "Dashboard",
-      "url": "/dashboard",
+      "url": "/account",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 const tool = resolve("tools/generate-database-types.mjs");
 const fixture =
-  "export type Database={public:{Tables:{finance_transactions:{Row:{id:string}};finance_configuration:{Row:{}};finance_budgets:{};finance_budget_allocations:{};finance_wealth_items:{};finance_wealth_observations:{}};Functions:{finance_write_budget:{};finance_write_wealth:{}}}}";
+  "export type Database={public:{Tables:{finance_transactions:{Row:{id:string}};finance_configuration:{Row:{}};finance_budgets:{};finance_budget_allocations:{};finance_wealth_items:{};finance_wealth_observations:{};finance_loans:{};finance_loan_repayments:{}};Functions:{finance_write_budget:{};finance_write_wealth:{};finance_write_loan:{};finance_loans_list:{};finance_loan_detail:{}}}}";
 async function sandbox(action) {
   const root = await mkdtemp(join(tmpdir(), "raas-types-"));
   try {

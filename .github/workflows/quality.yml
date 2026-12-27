@@ -32,6 +32,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:build-safety
+      - run: node --test tools/tests/real-entry.test.mjs
       - run: npm run test:pwa-build
       - run: npm run test:colour-themes
       - name: Run production quality checks
@@ -40,7 +41,7 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID"' EXIT
           for i in $(seq 1 30); do
-            if curl --fail --silent http://localhost:3000/login > /dev/null; then break; fi
+            if curl --fail --silent http://localhost:3000/account/login > /dev/null; then break; fi
             sleep 1
           done
           npm run test:e2e
@@ -77,6 +78,7 @@ jobs:
       - run: npm run check:deployment
       - run: npm run build:cloudflare -- --env staging
       - run: npm run test:build-safety
+      - run: node --test tools/tests/real-entry.test.mjs
       - run: npm run test:pwa-build
       - run: npm run test:colour-themes
       - name: Bundle Worker locally without uploading
@@ -109,6 +111,7 @@ jobs:
       - run: npm run release:verify
       - run: npm run build
       - run: npm run test:build-safety
+      - run: node --test tools/tests/real-entry.test.mjs
       - run: npm run test:pwa-build
       - run: npm run test:colour-themes
       - name: Run WebKit mobile and PWA browser checks
@@ -117,7 +120,7 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID"' EXIT
           for i in $(seq 1 30); do
-            if curl --fail --silent http://localhost:3000/login > /dev/null; then break; fi
+            if curl --fail --silent http://localhost:3000/account/login > /dev/null; then break; fi
             sleep 1
           done
           npm run test:mobile:webkit

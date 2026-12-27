@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { ThemeMenu } from "@/components/appearance-settings";
 import Brand from "@/components/brand";
 import { PwaControl } from "@/components/pwa-provider";
-import { Database, ArrowRight } from "lucide-react";
+import { Database } from "lucide-react";
 export function CloudSetup() {
   return (
     <main className="cloud-gate">
@@ -30,13 +29,9 @@ export function CloudSetup() {
           </li>
         </ol>
         <p>
-          Your browser-local demo stays separate. Its entries won’t be uploaded
+          Existing browser-local entries remain untouched. They are not uploaded
           automatically.
         </p>
-        <Link className="btn btn-primary" href="/login">
-          Open the separate demo
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
       </div>
     </main>
   );

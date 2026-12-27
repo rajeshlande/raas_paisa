@@ -1,10 +1,12 @@
-import { pageMetadata } from "@/lib/page-metadata";
-import { notFound } from "next/navigation";
-import FinanceApp from "@/components/finance-app";
+import { notFound, redirect } from "next/navigation";
+const accountRoutes: Record<string, string> = {
+  login: "/account/login",
+  signup: "/account/signup",
+  "forgot-password": "/account/forgot-password",
+  dashboard: "/account",
+};
 export function generateStaticParams() {
-  return ["login", "signup", "forgot-password", "dashboard"].map((screen) => ({
-    screen,
-  }));
+  return Object.keys(accountRoutes).map((screen) => ({ screen }));
 }
 export default async function Screen({
   params,
@@ -12,15 +14,9 @@ export default async function Screen({
   params: Promise<{ screen: string }>;
 }) {
   const { screen } = await params;
-  if (!["login", "signup", "forgot-password", "dashboard"].includes(screen))
-    notFound();
-  return <FinanceApp />;
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ screen: string }>;
-}) {
-  return pageMetadata((await params).screen);
+  const destination = Object.hasOwn(accountRoutes, screen)
+    ? accountRoutes[screen]
+    : null;
+  if (!destination) notFound();
+  redirect(destination);
 }

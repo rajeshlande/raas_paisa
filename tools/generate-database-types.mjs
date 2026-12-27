@@ -30,6 +30,11 @@ const required = [
   "finance_wealth_observations",
   "finance_write_budget",
   "finance_write_wealth",
+  "finance_loans",
+  "finance_loan_repayments",
+  "finance_write_loan",
+  "finance_loans_list",
+  "finance_loan_detail",
 ];
 if (
   result.status !== 0 ||

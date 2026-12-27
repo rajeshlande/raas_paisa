@@ -1,3 +1,4 @@
+import type { LoanRpcFunctions } from "./loans-contract";
 import type { Database as GeneratedDatabase } from "./database.types";
 export type { Json } from "./database.types";
 type Functions = GeneratedDatabase["public"]["Functions"];
@@ -18,10 +19,11 @@ type NullableBudgetArgs = Omit<
 };
 export type Database = Omit<GeneratedDatabase, "public"> & {
   public: Omit<GeneratedDatabase["public"], "Functions"> & {
-    Functions: Omit<Functions, "finance_write_budget"> & {
-      finance_write_budget: Omit<BudgetWrite, "Args"> & {
-        Args: NullableBudgetArgs;
+    Functions: Omit<Functions, "finance_write_budget"> &
+      LoanRpcFunctions & {
+        finance_write_budget: Omit<BudgetWrite, "Args"> & {
+          Args: NullableBudgetArgs;
+        };
       };
-    };
   };
 };

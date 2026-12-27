@@ -1,4 +1,10 @@
 "use client";
+import {
+  EditorSurface,
+  EditorContent,
+  EditorTitle,
+  EditorDescription,
+} from "@/components/ui/editor-surface";
 import { useEffect, useRef, useState } from "react";
 import {
   CreditCard,
@@ -451,7 +457,9 @@ export default function ConfigurationPanel({
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog
+      <EditorSurface
+        screen={editor?.kind === "add" || editor?.kind === "rename"}
+        busy={working || busy}
         open={!!editor}
         onOpenChange={(value) => {
           if (!value && !working && !busy) {
@@ -460,15 +468,15 @@ export default function ConfigurationPanel({
           }
         }}
       >
-        <DialogContent className="payment-editor">
-          <DialogTitle>
+        <EditorContent className="payment-editor">
+          <EditorTitle>
             {editor?.kind === "add"
               ? "Add payment method"
               : editor?.kind === "rename"
                 ? "Edit payment method"
                 : `${editor?.kind === "delete" ? "Delete" : editor?.kind === "archive" ? "Archive" : "Restore"} payment method`}
-          </DialogTitle>
-          <DialogDescription>
+          </EditorTitle>
+          <EditorDescription>
             {editor?.kind === "delete"
               ? `Permanently delete unused method “${editor.entry?.name}”? Used methods must be archived instead.`
               : editor?.kind === "archive"
@@ -476,7 +484,7 @@ export default function ConfigurationPanel({
                 : editor?.kind === "restore"
                   ? `Make “${editor.entry?.name}” available for future ${type} entries.`
                   : `For ${type} entries only. Renames change future choices, not recorded labels.`}
-          </DialogDescription>
+          </EditorDescription>
           <form
             data-protect-draft
             onSubmit={(e) => {
@@ -550,8 +558,8 @@ export default function ConfigurationPanel({
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </EditorContent>
+      </EditorSurface>
     </section>
   );
 }

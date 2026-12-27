@@ -1,5 +1,9 @@
 # Supabase backend — integration handoff
 
+### Public entry update
+
+Real account authentication is the public default. `/` and legacy `/dashboard` redirect to `/account`; `/login`, `/signup` and `/forgot-password` redirect to their corresponding `/account/...` routes. No demo login/exploration links remain on account entry screens. Underlying demo code/local records are retained, not deleted or automatically imported. Missing/invalid runtime configuration remains a disabled setup screen. Set all three **runtime** values on the actual Worker target: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (must start `sb_publishable_`) and `APP_ORIGIN`; build-only variables are not sufficient. PWA launch/shortcuts and offline retry point to the account area; private pages and entry redirects are never precached. No schema change is included in this entry update.
+
 > Paths in inline code and shell commands are relative to the project root unless stated otherwise.
 
 ## Status and boundary
@@ -38,7 +42,7 @@ Display names from user metadata are escaped by React and used **only for displa
 
 ## Database model and guards
 
-**Canonical source: `supabase/schema.sql`, schema v1.3.0 / revision 4.** Paste the entire file into Supabase SQL Editor as the project database administrator. It includes the finance model below, an administrator-only version ledger, immutable checksummed steps, repeat-safe installation and a newer-version guard. See [supabase/README.md](../supabase/README.md) for application and upgrade rules. The earlier CLI SQL is archived unchanged under `supabase/archive/`; do not apply it as a second source or installation step. Existing unversioned legacy objects require reviewed adoption SQL, never a destructive reset.
+**Canonical source: `supabase/schema.sql`, schema v1.4.0 / revision 5.** Paste the entire file into Supabase SQL Editor as the project database administrator. It includes the finance model below, an administrator-only version ledger, immutable checksummed steps, repeat-safe installation and a newer-version guard. See [supabase/README.md](../supabase/README.md) for application and upgrade rules. The earlier CLI SQL is archived unchanged under `supabase/archive/`; do not apply it as a second source or installation step. Existing unversioned legacy objects require reviewed adoption SQL, never a destructive reset.
 
 | Object                         | Purpose                                                                                                                                                                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -174,3 +178,7 @@ The archive is reference-only; do not mix it with canonical installation. The un
 ## P7 fourth slice — account wealth UI and local exit
 
 [P7-WEALTH-UI.md](P7-WEALTH-UI.md) adds the lazy account wealth overview/forms/history/closure/trend screens and stable-ID uncertain-response handling without demo data imports or schema changes. That v0.12.0 handoff left actual-stack/type-generation/Auth/PostgREST/concurrency/security/restore/device checks pending. The later [P8-LOCAL-STACK.md](P8-LOCAL-STACK.md) supplies representative real local evidence; remaining hosted/security/recovery/device gates and current phase status belong to the tracker. No hosted project/deployment changed. Earlier slice status statements above are historical.
+
+## Separate account personal loans
+
+[PERSONAL-LOANS.md](PERSONAL-LOANS.md) describes the interest-free lending/borrowing section, integer-paise partial repayments, retained void history, revision guards and separate all-record receivable/payable totals. Schema1.4.0/rev5 adds owner-only reads and a constrained write RPC without editing earlier payloads. No transaction/budget/net-worth effects, contact access, demo import, offline queue or hosted SQL. The reviewed RPC overlay is manual, not regenerated database types; new canonical PGlite/HTTP-double checks do not replace actual-stack/hosted verification. See the sole tracker for release status.

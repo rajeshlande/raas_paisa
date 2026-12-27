@@ -481,9 +481,9 @@ test("account configuration CAS failure keeps a payment-method draft until expli
     ).status(),
   ).toBe(200);
   await page.getByRole("button", { name: "Add method", exact: true }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "changed",
-  );
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toContainText("changed");
   await expect(
     page.getByLabel("Payment method name", { exact: true }),
   ).toHaveValue("Unsent method draft");

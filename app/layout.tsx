@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     ],
   },
   description:
-    "A simple, thoughtful income and expense tracker. Interactive local demo.",
+    "A simple, thoughtful income and expense tracker for your online account.",
 };
 export const viewport: Viewport = {
   width: "device-width",

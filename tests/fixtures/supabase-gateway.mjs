@@ -3,6 +3,7 @@
  * Real PostgreSQL policy/trigger tests live in backend-database.spec.ts.
  */
 import http from "node:http";
+import { lendingRpc } from "./loan-database.mjs";
 import { createHash } from "node:crypto";
 const users = [
   ["11111111-1111-4111-8111-111111111111", "alpha@example.test", "Alpha"],
@@ -116,6 +117,16 @@ http
       if (url.pathname === "/auth/v1/logout") return reply(res, 204, null);
       if (!user)
         return reply(res, 401, { message: "Not authenticated", code: "42501" });
+      if (
+        [
+          "/rest/v1/rpc/finance_loans_list",
+          "/rest/v1/rpc/finance_loan_detail",
+          "/rest/v1/rpc/finance_write_loan",
+        ].includes(url.pathname)
+      ) {
+        const result = await lendingRpc(user, url.pathname, data);
+        return reply(res, result.status, result.value);
+      }
       if (
         url.pathname.startsWith("/rest/v1/rpc/finance_wealth_") ||
         url.pathname === "/rest/v1/rpc/finance_write_wealth"

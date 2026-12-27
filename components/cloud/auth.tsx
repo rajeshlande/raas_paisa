@@ -81,8 +81,8 @@ export default function CloudAuth({
         <span className="eyebrow">SUPABASE ACCOUNT · ONLINE ONLY</span>
         <h1>{headings[mode]}</h1>
         <p>
-          This is the separate connected account flow—not the browser-local
-          demo. No demo transactions are imported.
+          Sign in securely to your online account. Existing browser-local
+          entries are not imported automatically.
         </p>
         {error && (
           <div className="error-banner" role="alert">
@@ -141,7 +141,7 @@ export default function CloudAuth({
                   aria-describedby="cloud-password-hint"
                 />
                 <small id="cloud-password-hint">
-                  Use 12–128 characters. Don’t reuse your demo password.
+                  Use 12–128 characters and a unique password for this account.
                 </small>
               </label>
             )}
@@ -162,7 +162,6 @@ export default function CloudAuth({
           <Link href="/account/login">Sign in</Link>
           <Link href="/account/signup">Create account</Link>
           <Link href="/account/forgot-password">Forgot password?</Link>
-          <Link href="/login">Separate demo</Link>
         </nav>
         <p className="cloud-caption">
           Email links must be opened in the same browser that requested them. No

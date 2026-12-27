@@ -22,7 +22,7 @@ async function add(page: Page, name: string) {
     .click();
   await page.getByLabel("Payment method name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Add method", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-entry-screen]")).toHaveCount(0);
 }
 test("custom expense methods persist, feed forms and remain type scoped", async ({
   page,
@@ -34,9 +34,9 @@ test("custom expense methods persist, feed forms and remain type scoped", async 
     .click();
   await page.getByLabel("Payment method name").fill(" custom WALLET ");
   await page.getByRole("button", { name: "Add method", exact: true }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "already used",
-  );
+  await expect(
+    page.locator("[data-entry-screen]").getByRole("alert"),
+  ).toContainText("already used");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Income", exact: true }).click();
   await expect(page.locator('[data-config-name="Custom wallet"]')).toHaveCount(

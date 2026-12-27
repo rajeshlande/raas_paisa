@@ -1,6 +1,6 @@
 -- raas paisa | Canonical, cumulative Supabase schema
--- Schema-Version: 1.3.0
--- Schema-Revision: 4
+-- Schema-Version: 1.4.0
+-- Schema-Revision: 5
 -- Recorded: 2026-12-07
 -- SINGLE SOURCE OF TRUTH: maintain this file; append versioned steps, never edit applied steps.
 -- Paste this ENTIRE file into Supabase SQL Editor and Run as the postgres project administrator.
@@ -44,8 +44,8 @@ revoke all on finance_private.schema_versions from public, anon, authenticated;
 
 do $raas_file_version$
 begin
-  if exists(select 1 from finance_private.schema_versions where revision > 4) then
-    raise exception 'Database schema is newer than this file (1.3.0 / revision 4). Use the latest schema.sql; downgrades are not supported.';
+  if exists(select 1 from finance_private.schema_versions where revision > 5) then
+    raise exception 'Database schema is newer than this file (1.4.0 / revision 5). Use the latest schema.sql; downgrades are not supported.';
   end if;
 end
 $raas_file_version$;
@@ -878,13 +878,197 @@ end
 $raas_step_4$;
 -- END SCHEMA STEP 4
 
+-- BEGIN SCHEMA STEP 5 VERSION 1.4.0
+-- Immutable once applied. Payload SHA-256: 43fc99c743e26bebfac329e19dc6105ffa5b42a3ee57266a8fee62fe732bdda3
+do $raas_step_5$
+declare
+ expected_checksum constant text := '43fc99c743e26bebfac329e19dc6105ffa5b42a3ee57266a8fee62fe732bdda3';
+ actual_checksum text;
+ installed finance_private.schema_versions%rowtype;
+ migration_sql constant text := $raas_sql_5$-- Account-only interest-free personal loans. No transaction/net-worth side effects.
+create table public.finance_loans (
+ id uuid primary key,
+ user_id uuid not null default auth.uid() references public.finance_configuration(user_id) on delete cascade,
+ direction text not null check(direction in ('lent','borrowed')),
+ person text not null check(length(person) between 1 and 80 and person=btrim(person) and person !~ '[[:cntrl:]]'),
+ relationship text not null check(relationship in ('friend','family','other')),
+ amount_paise bigint not null check(amount_paise between 1 and 9999999999),
+ loan_date date not null check(loan_date between date '1900-01-01' and date '2100-12-31'),
+ due_date date check(due_date between loan_date and date '2100-12-31'),
+ note text not null default '' check(length(note)<=240),
+ revision integer not null default 1 check(revision between 1 and 2147483646),
+ created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
+ unique(user_id,id)
+);
+create table public.finance_loan_repayments (
+ id uuid primary key,
+ user_id uuid not null default auth.uid(),
+ loan_id uuid not null,
+ amount_paise bigint not null check(amount_paise between 1 and 9999999999),
+ repayment_date date not null check(repayment_date between date '1900-01-01' and date '2100-12-31'),
+ note text not null default '' check(length(note)<=240),
+ created_at timestamptz not null default now(),
+ voided_at timestamptz,
+ void_reason text check(length(btrim(void_reason)) between 2 and 240),
+ check((voided_at is null)=(void_reason is null)),
+ foreign key(user_id,loan_id) references public.finance_loans(user_id,id) on delete cascade
+);
+create index finance_loan_repayments_owner_loan_date_idx on public.finance_loan_repayments(user_id,loan_id,repayment_date desc,created_at desc,id desc);
+alter table public.finance_loans enable row level security;
+alter table public.finance_loans force row level security;
+alter table public.finance_loan_repayments enable row level security;
+alter table public.finance_loan_repayments force row level security;
+revoke all on public.finance_loans,public.finance_loan_repayments from public,anon,authenticated;
+grant select on public.finance_loans,public.finance_loan_repayments to authenticated;
+create policy loans_owner_read on public.finance_loans for select to authenticated using((select auth.uid())=user_id);
+create policy repayments_owner_read on public.finance_loan_repayments for select to authenticated using((select auth.uid())=user_id);
+-- API roles cannot insert/update/delete these tables directly. Writes use the constrained RPC below.
+create view public.finance_loan_overview with(security_invoker=true) as
+ select l.*,coalesce((select sum(r.amount_paise) from public.finance_loan_repayments r where r.user_id=l.user_id and r.loan_id=l.id and r.voided_at is null),0)::bigint repaid_paise
+ from public.finance_loans l;
+revoke all on public.finance_loan_overview from public,anon,authenticated;
+grant select on public.finance_loan_overview to authenticated;
+create function finance_private.personal_loan_json(l public.finance_loan_overview)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('id',l.id,'direction',l.direction,'person',l.person,'relationship',l.relationship,
+ 'amountPaise',l.amount_paise::text,'repaidPaise',l.repaid_paise::text,'outstandingPaise',(l.amount_paise-l.repaid_paise)::text,
+ 'loanDate',l.loan_date,'dueDate',l.due_date,'note',l.note,'revision',l.revision,'createdAt',l.created_at,'updatedAt',l.updated_at,
+ 'status',case when l.amount_paise=l.repaid_paise then 'settled' when l.due_date<(now() at time zone 'Asia/Kolkata')::date then 'overdue' else 'open' end);
+$$;
+revoke all on function finance_private.personal_loan_json(public.finance_loan_overview) from public,anon;
+grant execute on function finance_private.personal_loan_json(public.finance_loan_overview) to authenticated;
+create function public.finance_loans_list(p_direction text default 'all',p_status text default 'all',p_search text default '',p_limit integer default 25,p_after uuid default null)
+returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare result jsonb;
+begin
+ if auth.uid() is null then raise exception 'Not authenticated' using errcode='42501'; end if;
+ if p_direction is null or p_direction not in('all','lent','borrowed') or p_status is null or p_status not in('all','open','settled','overdue') or p_search is null or length(p_search)>80 or p_limit is null or p_limit not between 1 and 100 then raise exception 'Invalid loan query' using errcode='23514'; end if;
+ with owned as materialized(select * from public.finance_loan_overview where user_id=(select auth.uid())),
+ filtered as(select * from owned where (p_direction='all' or direction=p_direction) and (p_search='' or position(lower(btrim(p_search)) in lower(person))>0)
+ and (p_status='all' or (p_status='settled' and amount_paise=repaid_paise) or (p_status='overdue' and amount_paise>repaid_paise and due_date<(now() at time zone 'Asia/Kolkata')::date) or (p_status='open' and amount_paise>repaid_paise and (due_date is null or due_date>=(now() at time zone 'Asia/Kolkata')::date)))),
+ page as(select * from filtered where p_after is null or id>p_after order by id limit p_limit+1),
+ visible as(select * from page order by id limit p_limit)
+ select jsonb_build_object('contractVersion',1,'asOf',(now() at time zone 'Asia/Kolkata')::date,
+ 'items',coalesce((select jsonb_agg(finance_private.personal_loan_json(v) order by v.id) from visible v),'[]'::jsonb),
+ 'count',(select count(*) from filtered),'nextCursor',case when (select count(*) from page)>p_limit then(select id from visible order by id desc limit 1)else null end,
+ 'totals',(select jsonb_build_object('lentOutstanding',coalesce(sum(amount_paise-repaid_paise)filter(where direction='lent'),0)::text,
+ 'borrowedOutstanding',coalesce(sum(amount_paise-repaid_paise)filter(where direction='borrowed'),0)::text,
+ 'lentOverdue',coalesce(sum(amount_paise-repaid_paise)filter(where direction='lent' and due_date<(now() at time zone 'Asia/Kolkata')::date),0)::text,
+ 'borrowedOverdue',coalesce(sum(amount_paise-repaid_paise)filter(where direction='borrowed' and due_date<(now() at time zone 'Asia/Kolkata')::date),0)::text)from owned))into result;
+ return result;
+end $$;
+create function public.finance_loan_detail(p_loan_id uuid,p_page integer default 1)
+returns jsonb language plpgsql stable security invoker set search_path='' as $$
+declare l public.finance_loan_overview%rowtype;result jsonb;
+begin
+ if auth.uid() is null then raise exception 'Not authenticated' using errcode='42501';end if;
+ if p_page is null or p_page not between 1 and 40 then raise exception 'Invalid history page' using errcode='23514';end if;
+ select * into l from public.finance_loan_overview where user_id=(select auth.uid()) and id=p_loan_id;
+ if not found then raise exception 'Loan not found' using errcode='P7204';end if;
+ select jsonb_build_object('contractVersion',1,'loan',finance_private.personal_loan_json(l),'page',p_page,
+ 'repaymentCount',(select count(*) from public.finance_loan_repayments where user_id=l.user_id and loan_id=l.id),
+ 'repayments',coalesce((select jsonb_agg(jsonb_build_object('id',id,'amountPaise',amount_paise::text,'date',repayment_date,'note',note,'createdAt',created_at,'voidedAt',voided_at,'voidReason',void_reason)order by repayment_date desc,created_at desc,id desc)
+ from(select * from public.finance_loan_repayments where user_id=l.user_id and loan_id=l.id order by repayment_date desc,created_at desc,id desc limit 25 offset (p_page-1)*25)r),'[]'::jsonb))into result;
+ return result;
+end $$;
+revoke all on function public.finance_loans_list(text,text,text,integer,uuid),public.finance_loan_detail(uuid,integer) from public,anon;
+grant execute on function public.finance_loans_list(text,text,text,integer,uuid),public.finance_loan_detail(uuid,integer) to authenticated;
+-- This is the sole client write capability: auth.uid owner, empty search_path, exact fields,
+-- owner/config then loan lock order, CAS revision, bounded positive integer paise. No owner parameter.
+create function public.finance_write_loan(p_operation text,p_loan_id uuid,p_payload jsonb)
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
+declare owner uuid:=(select auth.uid());l public.finance_loans%rowtype;keys text[];amount bigint;paid bigint;day date;due date;today date;repayment uuid;earliest date;
+begin
+ if owner is null then raise exception 'Not authenticated' using errcode='42501';end if;
+ if p_operation is null or p_operation not in('create','update','repay','void','delete') or p_loan_id is null or jsonb_typeof(p_payload) is distinct from 'object' or octet_length(p_payload::text)>8192 then raise exception 'Invalid loan operation' using errcode='23514';end if;
+ if p_payload->'contractVersion' is distinct from '1'::jsonb then raise exception 'UPGRADE_REQUIRED' using errcode='P7201';end if;
+ keys:=case p_operation when 'create' then array['contractVersion','id','direction','person','relationship','amountPaise','loanDate','dueDate','note']
+ when 'update' then array['contractVersion','revision','person','relationship','amountPaise','loanDate','dueDate','note']
+ when 'repay' then array['contractVersion','revision','id','amountPaise','date','note']
+ when 'void' then array['contractVersion','revision','repaymentId','reason'] else array['contractVersion','revision']end;
+ if (select count(*)from jsonb_object_keys(p_payload))<>cardinality(keys) or exists(select 1 from jsonb_object_keys(p_payload)k where not k=any(keys)) then raise exception 'Invalid loan fields' using errcode='23514';end if;
+ perform 1 from public.finance_configuration where user_id=owner for update;
+ if not found then raise exception 'Initialize account configuration first' using errcode='23514';end if;
+ today:=(clock_timestamp() at time zone 'Asia/Kolkata')::date;
+ if p_operation='create' then
+  if p_payload->>'id' is distinct from p_loan_id::text or jsonb_typeof(p_payload->'direction') is distinct from 'string' or p_payload->>'direction' not in('lent','borrowed') then raise exception 'Invalid loan identity/direction' using errcode='23514';end if;
+  if (select count(*)from public.finance_loans where user_id=owner)>=500 then raise exception 'Loan capacity reached' using errcode='23514';end if;
+ else
+  select * into l from public.finance_loans where user_id=owner and id=p_loan_id for update;
+  if not found then raise exception 'Loan not found' using errcode='P7204';end if;
+  if jsonb_typeof(p_payload->'revision') is distinct from 'number' or (p_payload->>'revision')!~'^[1-9][0-9]{0,9}$' then raise exception 'Invalid revision' using errcode='23514';end if;
+  if (p_payload->>'revision')::bigint<>l.revision then raise exception 'Loan changed; review saved state' using errcode='P7202';end if;
+ end if;
+ if p_operation in('create','update','repay') then
+  if jsonb_typeof(p_payload->'amountPaise') is distinct from 'number' or (p_payload->>'amountPaise')!~'^[1-9][0-9]{0,9}$' or (p_payload->>'amountPaise')::bigint>9999999999 then raise exception 'Invalid loan amount' using errcode='23514';end if;
+  amount:=(p_payload->>'amountPaise')::bigint;
+  if jsonb_typeof(p_payload->'note') is distinct from 'string' or length(p_payload->>'note')>240 then raise exception 'Invalid note' using errcode='23514';end if;
+ end if;
+ if p_operation in('create','update') then
+  if jsonb_typeof(p_payload->'person') is distinct from 'string' or length(p_payload->>'person')not between 1 and 80 or p_payload->>'person'<>btrim(p_payload->>'person') or p_payload->>'person'~'[[:cntrl:]]' or jsonb_typeof(p_payload->'relationship') is distinct from 'string' or p_payload->>'relationship'not in('friend','family','other')then raise exception 'Invalid person/relationship' using errcode='23514';end if;
+  if jsonb_typeof(p_payload->'loanDate') is distinct from 'string' or (p_payload->>'loanDate')!~'^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'Invalid loan date' using errcode='23514';end if;
+  day:=(p_payload->>'loanDate')::date;
+  if day not between date '1900-01-01' and least(today,date '2100-12-31')then raise exception 'Invalid/future loan date' using errcode='23514';end if;
+  if p_payload->'dueDate'='null'::jsonb then due:=null;
+  else
+   if jsonb_typeof(p_payload->'dueDate') is distinct from 'string' or (p_payload->>'dueDate')!~'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'then raise exception 'Invalid due date' using errcode='23514';end if;
+   due:=(p_payload->>'dueDate')::date;
+   if due<day or due>date '2100-12-31' then raise exception 'Due date precedes loan' using errcode='23514';end if;
+  end if;
+  if p_operation='create' then
+   insert into public.finance_loans(id,user_id,direction,person,relationship,amount_paise,loan_date,due_date,note)values(p_loan_id,owner,p_payload->>'direction',p_payload->>'person',p_payload->>'relationship',amount,day,due,p_payload->>'note');
+   return jsonb_build_object('ok',true,'id',p_loan_id);
+  end if;
+ end if;
+ select coalesce(sum(amount_paise)filter(where voided_at is null),0),min(repayment_date) into paid,earliest from public.finance_loan_repayments where user_id=owner and loan_id=p_loan_id;
+ if p_operation='update' then
+  if amount<paid or day>earliest then raise exception 'Cannot reduce below repayments or move date after history' using errcode='23514';end if;
+  update public.finance_loans set person=p_payload->>'person',relationship=p_payload->>'relationship',amount_paise=amount,loan_date=day,due_date=due,note=p_payload->>'note',revision=revision+1,updated_at=now()where user_id=owner and id=p_loan_id;
+ elsif p_operation='repay' then
+  if amount>l.amount_paise-paid then raise exception 'Repayment exceeds outstanding' using errcode='23514';end if;
+  if (select count(*)from public.finance_loan_repayments where user_id=owner and loan_id=p_loan_id)>=1000 then raise exception 'Repayment history capacity reached' using errcode='23514';end if;
+  if jsonb_typeof(p_payload->'date') is distinct from 'string' or (p_payload->>'date')!~'^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or jsonb_typeof(p_payload->'id') is distinct from 'string' then raise exception 'Invalid repayment date/id' using errcode='23514';end if;
+  day:=(p_payload->>'date')::date;repayment:=(p_payload->>'id')::uuid;
+  if day<l.loan_date or day>least(today,date '2100-12-31')or repayment is null then raise exception 'Invalid repayment date/id' using errcode='23514';end if;
+  insert into public.finance_loan_repayments(id,user_id,loan_id,amount_paise,repayment_date,note)values(repayment,owner,p_loan_id,amount,day,p_payload->>'note');
+  update public.finance_loans set revision=revision+1,updated_at=now()where user_id=owner and id=p_loan_id;
+ elsif p_operation='void' then
+  if jsonb_typeof(p_payload->'repaymentId')is distinct from 'string' or jsonb_typeof(p_payload->'reason')is distinct from 'string' or length(btrim(p_payload->>'reason'))not between 2 and 240 then raise exception 'Invalid void fields' using errcode='23514';end if;
+  repayment:=(p_payload->>'repaymentId')::uuid;
+  update public.finance_loan_repayments set voided_at=now(),void_reason=p_payload->>'reason'where user_id=owner and loan_id=p_loan_id and id=repayment and voided_at is null;
+  if not found then raise exception 'Repayment not found or already voided' using errcode='P7204';end if;
+  update public.finance_loans set revision=revision+1,updated_at=now()where user_id=owner and id=p_loan_id;
+ elsif p_operation='delete' then
+  if exists(select 1 from public.finance_loan_repayments where user_id=owner and loan_id=p_loan_id)then raise exception 'Repayment history must be retained' using errcode='23514';end if;
+  delete from public.finance_loans where user_id=owner and id=p_loan_id;
+ end if;
+ return jsonb_build_object('ok',true,'id',p_loan_id);
+end $$;
+revoke all on function public.finance_write_loan(text,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.finance_write_loan(text,uuid,jsonb) to authenticated;
+$raas_sql_5$;
+begin
+ actual_checksum := encode(sha256(convert_to(migration_sql, 'UTF8')), 'hex');
+ if actual_checksum <> expected_checksum then raise exception 'Schema step 5 payload checksum mismatch'; end if;
+ select * into installed from finance_private.schema_versions where revision = 5;
+ if found then
+  if installed.version <> '1.4.0' or installed.checksum <> actual_checksum then raise exception 'Applied schema step 5 differs from this file'; end if;
+ else
+  if (select count(*) from finance_private.schema_versions)<>4 then raise exception 'Incomplete schema history'; end if;
+  execute migration_sql;
+  insert into finance_private.schema_versions(revision,version,checksum) values(5,'1.4.0',actual_checksum);
+ end if;
+end
+$raas_step_5$;
+-- END SCHEMA STEP 5
+
 -- Append future complete versioned steps ABOVE this final verification/commit.
 -- Increase Schema-Version / Schema-Revision and the maximum revision guard together.
 do $raas_verify$
 begin
-  if (select count(*) from finance_private.schema_versions) <> 4
-    or not exists(select 1 from finance_private.schema_versions where revision=4 and version='1.3.0') then
-    raise exception 'Expected schema 1.3.0 / revision 4 was not fully installed. Transaction rolled back.';
+  if (select count(*) from finance_private.schema_versions) <> 5
+    or not exists(select 1 from finance_private.schema_versions where revision=5 and version='1.4.0') then
+    raise exception 'Expected schema 1.4.0 / revision 5 was not fully installed. Transaction rolled back.';
   end if;
 end
 $raas_verify$;

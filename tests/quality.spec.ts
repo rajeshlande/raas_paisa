@@ -321,8 +321,8 @@ test("branded recovery returns real 404 and metadata is unique and noindex", asy
     page.getByRole("heading", { name: "We can’t find that page." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Go to dashboard", exact: true }),
-  ).toHaveAttribute("href", "/dashboard");
+    page.getByRole("link", { name: "Go to account", exact: true }),
+  ).toHaveAttribute("href", "/account");
   expect((await audit(page)).violations).toEqual([]);
   for (const path of ["/login", "/icons/icon-192.png", "/sw.js"]) {
     const r = await request.get(path);

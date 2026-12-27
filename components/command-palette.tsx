@@ -29,7 +29,9 @@ export default function CommandPalette({ commands }: { commands: Command[] }) {
         !e.altKey
       ) {
         if (
-          document.querySelector('[role="dialog"], [data-transaction-screen]')
+          document.querySelector(
+            '[role="dialog"], [data-transaction-screen], [data-entry-screen]',
+          )
         )
           return;
         e.preventDefault();

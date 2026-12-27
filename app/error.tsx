@@ -21,7 +21,7 @@ export default function ErrorPage({
         </p>
         <Button onClick={reset}>Try again</Button>
         <div className="recovery-links">
-          <a href="/login">Back to demo login</a>
+          <a href="/account/login">Back to sign in</a>
         </div>
       </main>
       <footer>No entries have been reset or deleted.</footer>
