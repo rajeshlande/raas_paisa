@@ -101,7 +101,7 @@ The server binds to `0.0.0.0`. Browser code uses relative navigation and no loca
 
 ## GitHub and deployment preparation
 
-**Start with [DEPLOYMENT.md](docs/DEPLOYMENT.md)** for the v0.12.3 GitHub setup, separate staging/production Workers, runtime settings, manually approved deployment workflow and rollback limits. The source is prepared locally; no repository was pushed and no provider was configured or deployed. Cloudflare Pages/static export is not the selected architecture.
+**Start with [DEPLOYMENT.md](docs/DEPLOYMENT.md)** for separate staging/production Workers, runtime settings, approval gates and rollback limits. Since v0.19.5, successful main-push quality runs can automatically deploy the exact verified current revision to the protected production Worker; manual staging/production deployment remains available. Owner-configured credentials, production acceptance and environment protections still apply. No hosted provider setup or deployment is verified by this source handoff. Cloudflare Pages/static export is not the selected architecture.
 
 ## Deployment and live-project gates
 

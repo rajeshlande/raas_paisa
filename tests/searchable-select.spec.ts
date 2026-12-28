@@ -231,3 +231,33 @@ test("type switching resets the option lists and both fields keep working offlin
   expect(saved.method).toBe("Bank transfer");
   await context.setOffline(false);
 });
+
+test("fractional scroll alignment keeps the complete payment popup inside the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 740 });
+  await start(page, 768);
+  const category = page.getByRole("combobox", {
+    name: "Category",
+    exact: true,
+  });
+  await category.fill("shop");
+  await page.getByRole("option", { name: "Shopping", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Payment method", exact: true })
+    .fill("bank");
+  await expect(
+    page.getByRole("option", { name: "Bank transfer", exact: true }),
+  ).toBeVisible();
+  const popup = page.locator(".search-select-popup");
+  // End alignment reproduces the fractional scroll rounding seen in hosted Chromium.
+  await popup.evaluate((el) =>
+    el.scrollIntoView({ block: "end", behavior: "instant" }),
+  );
+  const box = await popup.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(740);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(768);
+});

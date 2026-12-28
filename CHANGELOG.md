@@ -11,6 +11,18 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.5] — 2026-12-28
+
+### Added
+
+- Deploy the exact current main revision automatically to the existing Cloudflare production Worker only after Chromium, mobile-WebKit and Worker quality jobs pass. Preserve protected-environment approvals, owner credentials, production release gates and manual deployment; serialize both paths and recheck the revision before build and immediately before upload.
+- Retain Playwright traces and screenshots on failure, and test deployment policy/source guards plus token-free-build/stale-source refusal with local-only subprocess doubles.
+
+### Fixed
+
+- Keep searchable option popups inside the viewport with an8px scroll margin that absorbs fractional scroll alignment; retain exact viewport assertions and add a deterministic740.15625px overflow regression.
+- Prevent deferred net-worth entry autofocus from stealing focus after a user has reached a form control. Add a deterministic delayed-frame regression and verify name/balance values before the retained create helper saves.
+
 ## [0.19.4] — 2026-12-27
 
 ### Added

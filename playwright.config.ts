@@ -40,6 +40,8 @@ export default defineConfig({
     },
   ],
   use: {
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
     baseURL: "http://localhost:3000",
     browserName: "chromium",
     viewport: { width: 1440, height: 1000 },

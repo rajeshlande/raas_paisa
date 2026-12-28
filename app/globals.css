@@ -6446,6 +6446,8 @@ textarea::placeholder {
   background: var(--mint);
 }
 .search-select-popup {
+  /* Leave room for fractional scroll rounding at viewport edges. */
+  scroll-margin-block: 8px;
   position: relative;
   z-index: 35;
   margin-top: 6px;

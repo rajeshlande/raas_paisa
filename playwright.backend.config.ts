@@ -12,6 +12,8 @@ export default defineConfig({
     "zz-configuration-hub-http.spec.ts",
   ],
   use: {
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
     baseURL: "http://localhost:3002",
     browserName: "chromium",
     serviceWorkers: "block",

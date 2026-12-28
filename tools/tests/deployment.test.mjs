@@ -2,8 +2,16 @@ import { test } from "node:test";
 import ts from "typescript";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
-import { validateWorkerConfig, checkDeployment } from "../check-deployment.mjs";
-import { deploymentRequest } from "../deploy-cloudflare.mjs";
+import {
+  validateDeploymentWorkflows,
+  validateWorkerConfig,
+  checkDeployment,
+} from "../check-deployment.mjs";
+import {
+  deploymentRequest,
+  sourceRevisionRequest,
+  assertSourceRevision,
+} from "../deploy-cloudflare.mjs";
 const config = ts.parseConfigFileTextToJson(
   "wrangler.jsonc",
   await readFile("wrangler.jsonc", "utf8"),
@@ -126,4 +134,74 @@ test("dependency updates stay manual without scheduled Dependabot configuration"
   const policy = await readFile("SECURITY.md", "utf8");
   assert.match(policy, /Dependency updates are owner-reviewed and manual/);
   assert.match(policy, /Keep vulnerability alerts available for manual review/);
+});
+
+test("CI source revision cannot be omitted, malformed or unbound to its repository", () => {
+  const source = {
+    GITHUB_ACTIONS: "true",
+    DEPLOY_SOURCE_SHA: "a".repeat(40),
+    GITHUB_REPOSITORY: "owner/project",
+    DEPLOY_DEFAULT_BRANCH: "main",
+    GH_TOKEN: "synthetic-read-only-test",
+  };
+  const valid = sourceRevisionRequest(source);
+  assert.equal(valid.sha, source.DEPLOY_SOURCE_SHA);
+  for (const key of [
+    "DEPLOY_SOURCE_SHA",
+    "GITHUB_REPOSITORY",
+    "DEPLOY_DEFAULT_BRANCH",
+    "GH_TOKEN",
+  ]) {
+    const bad = { ...source };
+    delete bad[key];
+    assert.throws(() => sourceRevisionRequest(bad));
+  }
+  for (const branch of [
+    "../main",
+    "main//other",
+    "main/",
+    "-main",
+    "main\nother",
+  ])
+    assert.throws(() =>
+      sourceRevisionRequest({ ...source, DEPLOY_DEFAULT_BRANCH: branch }),
+    );
+  assert.equal(sourceRevisionRequest({}), null);
+});
+test("deployment source must match both local checkout and current default branch", () => {
+  const source = { sha: "a".repeat(40) };
+  assert.doesNotThrow(() =>
+    assertSourceRevision(source, source.sha, source.sha),
+  );
+  assert.throws(
+    () => assertSourceRevision(source, "b".repeat(40), source.sha),
+    /Checkout differs/,
+  );
+  assert.throws(
+    () => assertSourceRevision(source, source.sha, "b".repeat(40)),
+    /advanced/,
+  );
+  assert.throws(() => assertSourceRevision(source, source.sha, ""));
+});
+test("automatic deployment policy rejects missing gates, PR triggers and unpinned source", async () => {
+  const manual = await readFile(".github/workflows/deploy.yml", "utf8");
+  const quality = await readFile(".github/workflows/quality.yml", "utf8");
+  assert.doesNotThrow(() => validateDeploymentWorkflows(manual, quality));
+  for (const [from, to] of [
+    ["  push:", "  workflow_dispatch:"],
+    ["needs: [chromium, worker, mobile-webkit]", "needs: [worker]"],
+    ["github.event_name == 'push'", "github.event_name == 'pull_request'"],
+    ["github.ref == 'refs/heads/main'", "true"],
+    ["environment: production", "environment: staging"],
+    ["ref: ${{ github.sha }}", "ref: main"],
+    ["cancel-in-progress: false", "cancel-in-progress: true"],
+    ["RELEASE_GATES_APPROVED:", "REMOVED_APPROVAL:"],
+    ["DEPLOY_SOURCE_SHA:", "REMOVED_SHA:"],
+  ]) {
+    assert.ok(quality.includes(from), from);
+    assert.throws(
+      () => validateDeploymentWorkflows(manual, quality.replace(from, to)),
+      from,
+    );
+  }
 });

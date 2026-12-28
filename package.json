@@ -1,6 +1,6 @@
 {
   "name": "raas_paisa",
-  "version": "0.19.4",
+  "version": "0.19.5",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
@@ -29,7 +29,7 @@
     "test:db-types-tool": "node --test tools/tests/database-types.test.mjs",
     "test:backend:local": "node tools/verify-local-stack.mjs --disposable-local",
     "check:deployment": "node tools/check-deployment.mjs",
-    "test:deployment": "node --test tools/tests/deployment.test.mjs",
+    "test:deployment": "node --test tools/tests/deployment.test.mjs tools/tests/deployment-flow.test.mjs",
     "test:worker": "node tools/test-worker.mjs",
     "check:docs": "node tools/check-docs.mjs",
     "test:docs": "node --test tools/tests/docs.test.mjs",

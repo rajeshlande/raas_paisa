@@ -29,6 +29,10 @@ async function create(
       .selectOption("liability");
   await page.getByLabel("Balance (INR)", { exact: true }).fill(amount);
   if (date) await page.getByLabel("Valuation date", { exact: true }).fill(date);
+  await expect(page.getByLabel("Item name", { exact: true })).toHaveValue(name);
+  await expect(page.getByLabel("Balance (INR)", { exact: true })).toHaveValue(
+    amount,
+  );
   await page.getByRole("button", { name: "Save item", exact: true }).click();
   await expect(page.getByRole("article", { name, exact: true })).toBeVisible();
 }
@@ -493,4 +497,48 @@ test("W05 stored values after the current date are unknown, not fabricated curre
     }),
   ).toBeVisible();
   await expect(page.locator(".wealth-stats")).toContainText("known balances");
+});
+
+test("late form-entry autofocus preserves an already focused balance and its typed value", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    const pending = new Map<number, FrameRequestCallback>();
+    window.requestAnimationFrame = (callback) => {
+      if (!callback.toString().includes("[data-wealth-form]"))
+        return original(callback);
+      const id = original(() => {});
+      pending.set(id, callback);
+      return id;
+    };
+    (window as any).__flushWealthEntryFocus = () => {
+      const callbacks = [...pending.values()];
+      pending.clear();
+      callbacks.forEach((callback) => callback(performance.now()));
+      return callbacks.length;
+    };
+  });
+  await page.getByRole("button", { name: "Add item", exact: true }).click();
+  const name = page.getByLabel("Item name", { exact: true });
+  const balance = page.getByLabel("Balance (INR)", { exact: true });
+  await name.fill("Focus-safe balance");
+  await balance.focus();
+  expect(
+    await page.evaluate(() => (window as any).__flushWealthEntryFocus()),
+  ).toBe(1);
+  await expect(balance).toBeFocused();
+  await page.keyboard.insertText("1000.01");
+  await expect(name).toHaveValue("Focus-safe balance");
+  await expect(balance).toHaveValue("1000.01");
+  await page.getByRole("button", { name: "Save item", exact: true }).click();
+  await expect(
+    page.getByRole("article", { name: "Focus-safe balance", exact: true }),
+  ).toBeVisible();
+  const store = await saved(page);
+  expect(store.items).toHaveLength(1);
+  expect(store.items[0].name).toBe("Focus-safe balance");
+  expect(store.observations).toHaveLength(1);
+  expect(store.observations[0].amountPaise).toBe(100001);
 });

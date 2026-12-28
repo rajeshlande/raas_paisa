@@ -4,7 +4,7 @@ All main project guides and phase notes live in this folder. Run shell commands 
 
 ## Setup and operations
 
-- [Deployment](DEPLOYMENT.md) — manual Cloudflare Workers + Supabase setup and guarded deployment.
+- [Deployment](DEPLOYMENT.md) — Cloudflare Workers + Supabase setup, quality-gated automatic production and guarded manual deployment.
 - [Backend](BACKEND.md) — architecture, account/API boundaries and backend activation.
 - [Database](../supabase/README.md) — canonical SQL, schema checks and database-specific instructions.
 - [Releasing](RELEASING.md) — version governance and controlled release commands.

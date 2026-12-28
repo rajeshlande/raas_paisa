@@ -134,3 +134,38 @@ jobs:
           path: |
             screenshots/
             test-results/
+
+  deploy-production:
+    name: Deploy verified main to Cloudflare Workers
+    needs: [chromium, worker, mobile-webkit]
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          github.event.repository.default_branch == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: cloudflare-deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Deploy the exact quality-verified current main revision
+        env:
+          DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}
+          RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DEPLOY_SOURCE_SHA: ${{ github.sha }}
+          DEPLOY_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: npm run deploy:cloudflare -- --env production --confirm

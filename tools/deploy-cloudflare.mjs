@@ -1,4 +1,4 @@
-// Explicit operator action only; never invoked by builds, PRs or ordinary pushes.
+// Owner-authorized manual deployment, or quality-gated main-push production deployment.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -36,6 +36,74 @@ export function deploymentRequest(args, env) {
   );
   return target;
 }
+export function sourceRevisionRequest(env) {
+  if (env.GITHUB_ACTIONS !== "true" && !env.DEPLOY_SOURCE_SHA) return null;
+  assert.match(
+    env.DEPLOY_SOURCE_SHA ?? "",
+    /^[a-f0-9]{40}$/i,
+    "CI deployment requires the exact quality-verified source SHA",
+  );
+  assert.match(
+    env.GITHUB_REPOSITORY ?? "",
+    /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
+    "CI deployment requires its repository identity",
+  );
+  const branch = env.DEPLOY_DEFAULT_BRANCH ?? "";
+  assert.ok(
+    /^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$/.test(branch) &&
+      !branch.includes("..") &&
+      !branch.includes("//") &&
+      !branch.endsWith("/"),
+    "CI deployment requires a valid default branch",
+  );
+  assert.ok(
+    env.GH_TOKEN?.trim(),
+    "A read-only GitHub token is required to recheck the source revision",
+  );
+  return {
+    sha: env.DEPLOY_SOURCE_SHA,
+    repository: env.GITHUB_REPOSITORY,
+    branch,
+  };
+}
+export function assertSourceRevision(request, localSha, currentMainSha) {
+  assert.equal(
+    localSha,
+    request.sha,
+    "Checkout differs from the quality-verified revision; no deployment",
+  );
+  assert.equal(
+    currentMainSha,
+    request.sha,
+    "Default branch advanced; skip this stale deployment and wait for the new revision's quality run",
+  );
+}
+export function verifySourceRevision(env = process.env) {
+  const request = sourceRevisionRequest(env);
+  if (!request) return;
+  function read(command, args) {
+    const result = spawnSync(command, args, {
+      env,
+      encoding: "utf8",
+      timeout: 30000,
+    });
+    assert.ok(
+      !result.error && result.status === 0,
+      "Cannot verify deployment source revision; no upload. Check GitHub API access and checkout.",
+    );
+    return result.stdout.trim();
+  }
+  const local = read("git", ["rev-parse", "HEAD"]);
+  const current = read("gh", [
+    "api",
+    "--hostname",
+    "github.com",
+    `repos/${request.repository}/commits/${encodeURIComponent(request.branch)}`,
+    "--jq",
+    ".sha",
+  ]);
+  assertSourceRevision(request, local, current);
+}
 function run(command, args, env = process.env) {
   const result = spawnSync(command, args, { stdio: "inherit", env });
   if (result.error || result.status !== 0)
@@ -51,14 +119,19 @@ if (
     const target = deploymentRequest(process.argv.slice(2), process.env);
     await checkDeployment();
     run(process.execPath, ["tools/release.mjs", "verify"]);
-    // Do not give the build process the deployment API token.
+    verifySourceRevision();
+    // Do not give the build process either provider token.
     const buildEnv = { ...process.env };
     delete buildEnv.CLOUDFLARE_API_TOKEN;
+    delete buildEnv.GH_TOKEN;
+    delete buildEnv.GITHUB_TOKEN;
     run(
       "npx",
       ["--no-install", "opennextjs-cloudflare", "build", "--env", target],
       buildEnv,
     );
+    // A newer push may have completed while this build or environment approval waited.
+    verifySourceRevision();
     run("npx", [
       "--no-install",
       "opennextjs-cloudflare",

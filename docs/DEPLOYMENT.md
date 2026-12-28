@@ -4,15 +4,15 @@
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](EVIDENCE.md) for preservation and regeneration.
 
-**Repository preparation originated in v0.12.3.** Current local follow-up evidence is in [P8 readiness review](P8-READINESS-REVIEW.md); this does not imply remote CI or deployment. The owner selected **Workers**, not Pages, to preserve Next.js server-side authentication, route handlers and the separate demo/account architecture. This is repository preparation, not a deployment or production-readiness certificate. Current phase status and external gates remain in [IMPLEMENTATION-TRACKER.md](IMPLEMENTATION-TRACKER.md).
+**Repository preparation originated in v0.12.3.** Current local follow-up evidence is in [P8 readiness review](P8-READINESS-REVIEW.md); this does not imply remote CI or deployment. The owner selected **Workers**, not Pages, to preserve Next.js server-side authentication, route handlers and the separate demo/account architecture. The owner subsequently authorized automatic production deployment from successful main-push quality runs in v0.19.5. This is workflow preparation, not a verified hosted deployment or production-readiness certificate. Current phase status and external gates remain in [IMPLEMENTATION-TRACKER.md](IMPLEMENTATION-TRACKER.md).
 
 ## What is prepared
 
 - `wrangler.jsonc`: explicit staging (`raas-paisa-staging`) and production (`raas-paisa`) Workers, matching self-reference bindings, Node compatibility, preserved dashboard runtime variables and platform query-string redaction. No account IDs, domains or Supabase credentials are committed.
 - Account/API paths run through the Worker before static assets. Exact-path asset handling prevents HTML normalization bypassing middleware. `public/_headers` gives versioned public scripts immutable caching while the service worker stays no-store. Existing Next.js account/API private/no-store headers and PWA exclusions remain.
-- `.github/workflows/quality.yml`: read-only CI on pushes/PRs and as a reusable workflow. It retains the full sequential Chromium/default/HTTP/performance checks, adds deployment-policy/tool tests, and separately builds/dry-runs/smoke-tests the Worker locally without cloud credentials.
-- `.github/workflows/deploy.yml`: **manual dispatch only**, default-branch source, typed `DEPLOY` confirmation, full reusable quality jobs, then an explicit protected GitHub environment. No push/PR/merge automatically deploys. No SQL migration or type-generation-against-hosted job exists.
-- `deploy:cloudflare`: refuses an implicit/unknown target or missing approval/credentials. Production additionally requires owner-reviewed release-gate approval. It builds without the deployment API token, then invokes OpenNext deployment for the selected target. **This command performs hosted writes when the owner deliberately enables/runs it later.** It was not run here.
+- `.github/workflows/quality.yml`: Chromium/default/HTTP/performance, mobile-WebKit and local Worker build/dry-run/smoke jobs on pushes/PRs and as a reusable workflow. Those three test jobs remain credential-free. A separate **deploy-production** job runs only after all three succeed for a push to main while main is the default branch. It checks out the exact tested SHA and uses the protected production environment; PRs, tags, other branches and manual reusable-workflow calls do not auto-deploy.
+- `.github/workflows/deploy.yml`: retained manual/default-branch staging or production deployment with typed `DEPLOY` confirmation and full reusable quality jobs. Its deploy job shares per-target concurrency with automatic deployment. No SQL migration or hosted type-generation job exists.
+- `deploy:cloudflare`: refuses an implicit/unknown target or missing approval/credentials. Production additionally requires owner-reviewed release-gate approval. It builds without the Cloudflare or GitHub tokens, rechecks the current default-branch SHA before build and immediately before upload in CI, then invokes OpenNext deployment for the selected target. **This command performs hosted writes after a qualifying push or explicit manual run when the required environment is configured and approved.** It was not executed against a provider here.
 - Environment/key/dump/build ignores, empty `.env.example`/`.dev.vars.example`, a PR checklist, private security-reporting guidance and an owner-reviewed manual dependency-update policy (no scheduled Dependabot proposals). No license or Git author identity is invented.
 
 ## Local dependency/middleware remediation — 0.17.2
@@ -23,15 +23,15 @@ Account refresh uses default-Edge `middleware.ts`, avoiding the adapter's experi
 
 ## 1. Review the existing repository — owner action
 
-The owner previously reported pushing the project to **`rajeshlande/raas_paisa`**. This sandbox has no root Git metadata and did not inspect the remote repository or run its hosted workflows. Work from your existing reviewed checkout; **do not reinitialize it, create a replacement remote or force-push** based on this guide. Confirm the intended repository before any later owner-authorized push. No source ZIP accompanies this handoff; prior external ZIPs were removed at the user's request and must not be recreated automatically.
+The owner previously reported pushing the project to **`rajeshlande/raas_paisa`**. This sandbox has no root Git metadata. The v0.19.5 investigation read the public workflow files at the owner-supplied d7c4770 revision; it did not authenticate to inspect environment secrets/protection settings, or execute hosted workflows. Work from your existing reviewed checkout; **do not reinitialize it, create a replacement remote or force-push** based on this guide. Confirm the intended repository before any later owner-authorized push. No source ZIP accompanies this handoff; prior external ZIPs were removed at the user's request and must not be recreated automatically.
 
 Before an authorized commit, inspect `git status --short --ignored`, `git diff --stat` and `git diff --check` in that existing checkout. Review staged content for credentials/private data; `.gitignore` alone is not a content audit. Generated `reports/` and `screenshots/` evidence is excluded from Git/source archives and preserved separately as described in [EVIDENCE.md](EVIDENCE.md). Build outputs, caches, environment files and dumps are excluded too. Generated `public/sw.js`/`offline.html` are recreated by the production build; keep the lockfile and use `npm ci` under the pinned Node version.
 
 Review the following controls in the actual repository; local YAML/policy checks cannot prove they are enabled:
 
 1. Enable Actions, dependency alerts and private vulnerability reporting. Protect the default branch with required PR review and quality jobs; restrict bypasses. Review action version pins/dependency updates under your security policy. Dependabot version-update configuration is removed. Disable automatic security-update PRs in GitHub settings separately, while retaining vulnerability alerts for manual review. Do not auto-merge dependency updates.
-2. Create or review GitHub **Environments** named exactly `staging` and `production`. Configure allowed deployment branches, required reviewers and prevent-self-review where the repository plan supports them. **The YAML cannot create these protections.** Typed `DEPLOY` confirmation does not replace environment protection or security review.
-3. Review remote CI results against the intended source commit before approving a deployment. No hosted workflow execution, branch protection or environment setting was inspected in this follow-up.
+2. Create or review GitHub **Environments** named exactly `staging` and `production`. Configure allowed deployment branches, required reviewers and prevent-self-review where the repository plan supports them. **The YAML cannot create these protections.** Typed `DEPLOY` confirmation on the manual path does not replace environment protection or security review. Automatic deployment still waits for required environment reviewers; for fully unattended deployment, the owner must separately decide whether that protection is appropriate. This patch does not remove reviewers or attest to release acceptance.
+3. Review remote CI results against the intended source commit before approving a deployment. The supplied v0.19.4 Chromium output was648pass/2fail, not a passing release gate. Actual branch protection, environment settings and the other job outcomes remain unverified in this workspace.
 
 No commit, tag, push or repository setting change was performed here.
 
@@ -47,7 +47,7 @@ No commit, tag, push or repository setting change was performed here.
 | `RELEASE_GATES_APPROVED` | Environment variable          | **Production only:** leave unset until required hosted/security/recovery/device acceptance is reviewed and evidenced. Exact `true` is an operator attestation, not an automated certificate. Do not set merely to bypass P8. |
 | `NEXT_PUBLIC_SITE_URL`   | Optional environment variable | Verified HTTPS public origin for build-time canonical/social metadata. Public by design, never a key/token. Set independently per target if used.                                                                            |
 
-The deployment token is supplied only to the deployment step, not PR checks or the application. The helper removes it from the build subprocess. CI does not need any Supabase key or database password. Secret/service-role keys must never be browser/app runtime credentials.
+The deployment token is supplied only to the protected deployment step, not PR/test jobs or the application. The helper removes it and the read-only GitHub token from the build subprocess. `GH_TOKEN` is supplied from the built-in `${{ github.token }}` only for read-only source checks; do not create another personal token for that purpose. CI does not need any Supabase key or database password. Secret/service-role keys must never be browser/app runtime credentials.
 
 ### Cloudflare runtime settings — separately on BOTH Workers
 
@@ -75,7 +75,7 @@ Do not put real values in `.env.example`, `.dev.vars.example`, Wrangler `vars`, 
 
 ### Supabase — separately reviewed setup
 
-Prefer separate disposable development/staging and production projects. In the intended project, review and apply the **entire `supabase/schema.sql`** as the project administrator, after the backup/adoption review in [supabase/README.md](../supabase/README.md). Expect **1.3.0 / revision 4**. Never run archive SQL, `db reset`, `db push`, edit applied payloads or put an administrator key in the app. Nothing in GitHub Actions applies hosted SQL.
+Prefer separate disposable development/staging and production projects. In the intended project, review and apply the **entire `supabase/schema.sql`** as the project administrator, after the backup/adoption review in [supabase/README.md](../supabase/README.md). The current source expects **1.4.0 / revision5**, including separate lending; review actual hosted adoption before approving production. This workflow never applies or upgrades the database. Never run archive SQL, `db reset`, `db push`, edit applied payloads or put an administrator key in the app. Nothing in GitHub Actions applies hosted SQL.
 
 Set the actual Auth Site URL and allowed redirect URLs to the exact authorized origin. Include the app’s confirmation callback `/api/auth/callback` and recovery callback `/api/auth/callback?flow=recovery` at that origin; verify the provider’s actual redirect matching rather than allowing broad wildcards. Configure SMTP/provider policy, email confirmation and rate limits. Test real confirmation/recovery/PKCE, refresh/expiry/revocation, cookies/origin checks and two-owner data isolation through the deployed Worker. Do not treat email/password login against the earlier local stack as proof these hosted flows work.
 
@@ -108,25 +108,55 @@ When investigating a supplied CI log, record its commit SHA and workflow command
 
 **Runtime acceptance still required:** local 0.17.2 replaced the experimental Node Proxy path with compiled default-Edge middleware. Next’s middleware-filename deprecation remains a documented compatibility tradeoff. Local Worker checks do not waive intended-environment Auth/runtime acceptance; do not bypass session verification or convert this app to a static Pages export.
 
-## 4. Deploy later — explicit owner action
+## 4. Automatic production and retained manual deployment
 
-After reviewing gates/settings, start with staging:
+### One-time owner setup before enabling production
 
-1. On the repository’s default branch, open **Actions → Manual Cloudflare Workers deployment → Run workflow**.
-2. Select `staging` and type **`DEPLOY`**. Both reusable quality jobs must pass. Review the protected environment approval; the deploy guard also requires its owner-set approval variable and credentials.
-3. Verify the actual staging origin against the outstanding checklist. Only after production gates have evidence should the owner enable production approval and deliberately dispatch `production`.
+Review the outstanding hosted/security/recovery/device gates first. In **GitHub repository Settings → Environments → production**, configure the intended branch/reviewer protections and the existing settings table above:
 
-The workflow deploys the selected source commit. It does not promote a previously certified immutable staging artifact automatically; each target builds separately, including its public metadata. Review the exact commit, runtime variables and build configuration again for production. The workflow does not create a Git tag/release, change the application version or migrate a database.
+- Environment secret `CLOUDFLARE_API_TOKEN`: a scoped **Workers** deployment token for the intended account, not a Pages-only token. Never post its value in chat or logs.
+- Environment variable `CLOUDFLARE_ACCOUNT_ID`: actual32-hex account ID.
+- Environment variable `DEPLOYMENT_APPROVED`: exact `true` after deliberately authorizing production deployment.
+- Environment variable `RELEASE_GATES_APPROVED`: exact `true` **only after the owner reviews and accepts the required production gates**. Green local CI alone is not that acceptance; do not set it merely to get past a guard.
+- Optional `NEXT_PUBLIC_SITE_URL`: intended HTTPS production origin for build-time public metadata. Worker runtime `APP_ORIGIN`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` remain separately configured and preserved by keep_vars.
 
-Manual local deployment uses the same guarded helper, only with deliberately configured environment credentials/approvals:
+These settings were not inspected or changed here. No authenticated GitHub/Cloudflare connector was available. A source fix cannot supply missing credentials or create environment protections. P8 remains Blocked in the sole tracker; this workflow does not certify it.
+
+### What happens after pushing main
+
+1. **UI quality and performance** runs the existing chromium, worker and mobile-webkit jobs for that exact commit.
+2. Only if all three succeed does **Deploy verified main to Cloudflare Workers** become eligible. No duplicate full quality run is introduced.
+3. The protected production environment releases its scoped credentials/approval variables. If reviewers are configured, the job waits for their approval; this is not a workflow failure.
+4. The job checks out github.sha, installs the lockfile, and invokes the same guarded helper with the production target. The helper verifies both local HEAD and current GitHub default-branch HEAD against that SHA before building and immediately before upload. Unreadable API state or a newer main commit refuses upload; wait for the new commit's successful run rather than forcing the old one.
+5. Verify the Cloudflare **Workers & Pages → raas-paisa Worker** deployment and the intended production origin. The selected platform is Workers, so it will not appear as a new Pages deployment. Use one deployment writer for this Worker: if provider-native Git builds or another pipeline already targets it, review that separately rather than running competing publishers. No provider build integration was inspected or changed here.
+
+Manual and automatic production jobs share cloudflare-deploy-production concurrency with cancel-in-progress=false. This serializes deployments; source checks catch stale queued/building runs. The remote ref check and provider upload are separate operations, not an atomic cross-provider transaction. A push arriving after the last check must be handled by its own quality/deployment run; do not claim transactional rollback or hosted acceptance from these guards.
+
+### Manual staging or production
+
+1. On the repository default branch, open **Actions → Manual Cloudflare Workers deployment → Run workflow**.
+2. Select staging or production and type **DEPLOY**. The reusable quality jobs must pass; automatic production is skipped for this manual event.
+3. Approve the selected environment as configured. Its own credentials/approval variables and production release gate, if applicable, are still required. Both paths pin/recheck source revisions and preserve runtime variables.
+
+The workflow rebuilds the selected source separately per target; it does not promote a certified immutable staging artifact automatically, create a Git tag/release or apply database SQL. Manual local deployment still uses explicit credentials/approvals:
 
 ```sh
-# ACTUAL HOSTED DEPLOYMENT when prerequisites are deliberately enabled:
+# ACTUAL HOSTED DEPLOYMENT: run only after authorizing the target and gates.
 npm run deploy:cloudflare -- --env staging --confirm
-# Production additionally requires RELEASE_GATES_APPROVED=true after real review.
+# Production also requires owner-reviewed RELEASE_GATES_APPROVED=true.
 ```
 
-No credentials or approval variables were enabled and neither hosted deployment command was executed in this handoff.
+No credentials or approval variables were enabled and no hosted deployment command was executed here.
+
+### If deployment does not start or is blocked
+
+- Failed quality job: fix that failure; deployment is intentionally skipped. Check downloadable traces/screenshots under the existing quality artifacts.
+- No deploy-production job on an older commit: the automatic path starts only after the v0.19.5 workflow changes are pushed. The former deploy.yml workflow was manual-only.
+- PR/tag/other branch: no automatic production deployment by design. Main must still be the default branch.
+- Waiting for approval: review the production Environment protection settings; do not remove them automatically.
+- Missing approval/token/account ID: configure the exact production Environment names above after owner review, rather than weakening the helper.
+- Default branch advanced: allow the newest main revision's checks/deploy job to complete. Do not force an older run.
+- Worker uploaded but account setup remains disabled: check the Worker runtime settings, APP_ORIGIN/Auth redirects and separately reviewed schema adoption. NEXT_PUBLIC_SITE_URL alone does not configure runtime accounts.
 
 ## Rollback and recovery
 

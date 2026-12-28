@@ -139,12 +139,16 @@ export default function WealthWorkspace({
           : null;
         (target ?? heading.current)?.focus();
         returning.current = null;
-      } else
+      } else {
+        const form = document.querySelector<HTMLElement>("[data-wealth-form]");
+        // A user (or assistive technology) may reach a control before this frame.
+        // Never steal that focus while they are entering a name/balance/date.
+        if (form?.contains(document.activeElement)) return;
         (
-          document.querySelector<HTMLElement>(
-            "[data-wealth-form] input:not([disabled])",
-          ) ?? heading.current
+          form?.querySelector<HTMLElement>("input:not([disabled])") ??
+          heading.current
         )?.focus();
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [mode, routeId, loaded]);
