@@ -11,6 +11,16 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.7] — 2026-12-28
+
+### Changed
+
+- Simplify deployment operations around the owner-selected existing Workers and quality-gated GitHub Actions path. Add a single setup checklist distinguishing provider Git builds, target environments and runtime settings; retain all quality, source, approval, concurrency and manual-deployment safeguards. No Pages migration, schema change or hosted operation.
+
+### Fixed
+
+- Report all missing/invalid deployment settings together with exact GitHub environment variable/secret guidance; never echo supplied values. Reject multiline, whitespace-containing, quoted or JSON-shaped provider tokens before build/upload instead of passing them into an HTTP header.
+
 ## [0.19.6] — 2026-12-28
 
 ### Changed

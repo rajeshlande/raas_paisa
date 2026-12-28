@@ -14,26 +14,37 @@ export function deploymentRequest(args, env) {
     ["staging", "production"].includes(target),
     "Unknown deployment target",
   );
-  assert.equal(
-    env.DEPLOYMENT_APPROVED,
-    "true",
-    "The owner must explicitly set DEPLOYMENT_APPROVED=true",
-  );
-  if (target === "production")
-    assert.equal(
-      env.RELEASE_GATES_APPROVED,
-      "true",
-      "Production requires owner-reviewed RELEASE_GATES_APPROVED=true; CI alone does not satisfy P8",
+  // Diagnose all configuration problems at once. Never interpolate supplied values:
+  // malformed credentials can otherwise leak through assertion or HTTP-header errors.
+  const issues = [];
+  if (env.DEPLOYMENT_APPROVED !== "true")
+    issues.push(
+      "Variable DEPLOYMENT_APPROVED must equal true after owner authorization.",
     );
-  assert.match(
-    env.CLOUDFLARE_ACCOUNT_ID ?? "",
-    /^[a-f\d]{32}$/i,
-    "Configure the real intended Cloudflare account ID",
-  );
-  assert.ok(
-    env.CLOUDFLARE_API_TOKEN?.trim(),
-    "Configure a scoped Cloudflare API token; never commit it",
-  );
+  if (target === "production" && env.RELEASE_GATES_APPROVED !== "true")
+    issues.push(
+      "Variable RELEASE_GATES_APPROVED must equal true only after owner-reviewed production acceptance; CI alone does not satisfy P8.",
+    );
+  if (
+    typeof env.CLOUDFLARE_ACCOUNT_ID !== "string" ||
+    !/^[a-f\d]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID)
+  )
+    issues.push(
+      "Variable CLOUDFLARE_ACCOUNT_ID must be the intended account's 32-character hexadecimal Account ID, not a Zone ID or URL.",
+    );
+  const token = env.CLOUDFLARE_API_TOKEN;
+  if (typeof token !== "string" || !token.trim())
+    issues.push(
+      "Secret CLOUDFLARE_API_TOKEN is required: use a scoped Workers API token for the same account; never commit it.",
+    );
+  else if (!/^[A-Za-z0-9._~+/=-]+$/.test(token))
+    issues.push(
+      "Secret CLOUDFLARE_API_TOKEN must contain only the single-line token value, with no spaces, control characters, JSON, quotes or Bearer prefix. Replace it; do not paste credentials into logs or chat.",
+    );
+  if (issues.length)
+    throw new Error(
+      `Deployment settings are incomplete or invalid:\n${issues.map((issue) => "- " + issue).join("\n")}\nReview GitHub Settings > Environments > ${target}: variables and secrets are different. See docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline. Nothing was built or uploaded.`,
+    );
   return target;
 }
 export function sourceRevisionRequest(env) {

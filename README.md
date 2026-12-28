@@ -2,6 +2,10 @@
 
 **Current entry flow:** `/` opens the real account workspace (or its sign-in/setup gate). Legacy `/login`, `/signup`, `/forgot-password` and `/dashboard` URLs redirect to `/account` routes. Demo login/exploration entry points are removed; old browser-local records remain untouched and are not automatically imported. Supabase runtime settings are still required. See [account entry scope](docs/specs/011-real-account-entry/spec.md).
 
+## Deployment
+
+Keep **Cloudflare Workers + quality-gated GitHub Actions**, not a separate Pages export or competing Cloudflare-native Git publisher. Follow the [single-pipeline setup checklist](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline) for exact environment variable/secret locations, runtime setup and the guarded manual fallback.
+
 ## Toolchain
 
 Use **Node 26.14.0** from `.node-version` before `npm ci`; all CI/deployment jobs read that pin. Reviewed install-script approvals are version-specific. See [toolchain warnings and troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).

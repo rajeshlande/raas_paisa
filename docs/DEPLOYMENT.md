@@ -1,5 +1,58 @@
 # GitHub → Cloudflare Workers + Supabase
 
+
+## Quick setup: single deployment pipeline
+
+**Current owner decision (v0.19.7): keep Workers + quality-gated GitHub Actions. Do not migrate this application to Pages.** Next.js server rendering, HttpOnly session refresh and finance API routes remain on the existing OpenNext Worker. This section is the canonical operator checklist; later historical records are evidence, not extra deployment pipelines.
+
+```text
+Push main → Chromium + Worker + mobile-WebKit quality jobs
+          → protected production environment / required approvals
+          → validate all deployment settings (no values logged)
+          → verify tested SHA is still current
+          → OpenNext build without provider/GitHub tokens
+          → recheck current SHA → explicitly deploy production Worker
+```
+
+### 1. Use one publisher, not two
+
+- Production Worker: **raas-paisa**. Staging Worker: **raas-paisa-staging**.
+- In each affected Cloudflare Worker's **Settings → Builds / Git integration**, disable/disconnect automatic provider-native Git builds that compete with this GitHub pipeline. Labels may vary. **Keep the Worker, domains, bindings, runtime variables and secrets.** This is an owner dashboard action; no provider settings were changed here.
+- There is no Pages framework preset, output directory or separate `npx wrangler deploy` command to enter for this setup. The guarded helper invokes matching OpenNext **build** and **deploy** with an explicit target. Plain `npm run build` is a Next/PWA build, not an OpenNext bundle.
+- Existing source revision checks, shared per-target concurrency, all three required quality jobs, production reviewers, release gates and the manual fallback remain intact. No new publication trigger or automatic approval was added.
+
+### 2. Configure GitHub Environments, once per target
+
+In repository **Settings → Environments → production**, configure these exact names. For manual staging, configure the corresponding **staging** environment separately.
+
+| Name | Location | Required value / decision |
+| --- | --- | --- |
+| DEPLOYMENT_APPROVED | Environment **variable** | Exact `true` only after explicitly authorizing that deployment target. |
+| RELEASE_GATES_APPROVED | Environment **variable**, production only | Exact `true` only after actual owner-reviewed production acceptance. Passing CI or a completed upload does not establish P8 acceptance. Leave unset when incomplete. |
+| CLOUDFLARE_ACCOUNT_ID | Environment **variable** | Intended account's 32-character hexadecimal **Account ID**; not Zone ID, Worker name, token or URL. |
+| CLOUDFLARE_API_TOKEN | Environment **secret** | Only the scoped Workers token's single-line value, for the same account. No JSON, quotes, spaces, line breaks, `Bearer` prefix or copied CLI command. Never paste it into chat/logs. |
+| NEXT_PUBLIC_SITE_URL | Optional environment **variable** | Verified HTTPS public origin for build-time metadata; not runtime backend configuration. |
+
+A secret and a variable with the same name are not interchangeable: the workflow reads the first four through their specified `vars`/`secrets` contexts. Preserve existing branch/reviewer protections. The built-in read-only GitHub token handles source checks; do not create another personal token. Approval values are never inferred, defaulted or written by the helper.
+
+The preflight reports **all** invalid/missing deployment settings together, using field names and remediation only. It rejects malformed token text before any source/build/upload subprocess. It does not trim or silently repair credentials. A syntactically accepted token is **not** proof of validity, account access or sufficient scope; only the provider can verify those. Native provider errors may still contain sensitive data: do not share raw logs, and rotate credentials that may have been exposed.
+
+### 3. Keep runtime configuration separate
+
+On **each Worker**, review `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`, never a service-role/secret key) and `APP_ORIGIN` (exact public HTTPS origin without path/query/fragment). These stay server-side. Match the intended domain and Supabase Auth callback/recovery allowlist, and verify actual schema adoption separately. This patch performs no SQL or hosted migration. Do not change a working domain while simplifying CI, and do not cache private account/API responses.
+
+### 4. Publish and verify
+
+Use the project **Node 26.14.0** pin. Push reviewed source to main; inspect the run for that exact commit. All three quality jobs must pass before **Deploy verified main to Cloudflare Workers** is eligible. Required environment reviewers may still pause it. Check the actual production Worker version and app origin afterward; no hosted result is inferred from local tests.
+
+For a settings-only correction, save the appropriate environment variable/secret and **Re-run failed jobs** if that revision is still current. No new code commit is needed. If main advanced, use the newer revision's successful run; never force a stale deployment or change approval values just to make a run green.
+
+For staging/manual recovery, open **Manual Cloudflare Workers deployment**, choose staging or production and type **DEPLOY** after review. Full quality, target-specific approval/credentials and source checks still apply; production also requires release acceptance. Do not use a direct upload to bypass those gates.
+
+If local `npm ci` runs out of memory, preserve the error and use a fresh command-scoped cache/low-concurrency diagnostic rather than deleting the lockfile, globally changing npm, disabling verification or pushing manually. The owner's v0.19.6 Windows logs showed a successful fresh-cache install followed by a cached retry heap failure; this does not prove a universal cache-corruption diagnosis. Installation robustness is not changed by this patch.
+
+---
+
 > Paths in inline code and shell commands are relative to the project root unless stated otherwise.
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](EVIDENCE.md) for preservation and regeneration.

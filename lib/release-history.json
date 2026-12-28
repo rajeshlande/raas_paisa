@@ -6,6 +6,19 @@
   },
   "releases": [
     {
+      "version": "0.19.7",
+      "date": "2026-12-28",
+      "sections": {
+        "Added": [],
+        "Changed": [
+          "Simplify deployment operations around the owner-selected existing Workers and quality-gated GitHub Actions path. Add a single setup checklist distinguishing provider Git builds, target environments and runtime settings; retain all quality, source, approval, concurrency and manual-deployment safeguards. No Pages migration, schema change or hosted operation."
+        ],
+        "Fixed": [
+          "Report all missing/invalid deployment settings together with exact GitHub environment variable/secret guidance; never echo supplied values. Reject multiline, whitespace-containing, quoted or JSON-shaped provider tokens before build/upload instead of passing them into an HTTP header."
+        ]
+      }
+    },
+    {
       "version": "0.19.6",
       "date": "2026-12-28",
       "sections": {
@@ -102,7 +115,7 @@
         "Added": [
           "Account-only interest-free lending and borrowing for friends/family/others: positive INR loans, optional due dates and notes, bounded direction/status/person searches, separate receivable/payable/overdue totals and partial repayment history. No transaction or net-worth effects, contact access, messages, interest or automatic local-data import.",
           "Guarded personal-loan create/edit/delete and repayment/void actions with exact integer paise, stable per-draft UUIDs, expected revisions, explicit saved-state review after failed/uncertain writes, retained void history and no offline queue. Lazy account UI keeps the existing phone bottom navigation and protects in-memory forms through Back/Cancel, pending-save and update guards.",
-          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1\u20134 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
+          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1–4 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
         ],
         "Changed": [
           "Add reviewed additive lending RPC TypeScript signatures without fabricating regenerated Supabase output. Require the new schema objects on future local-stack type generation; generated database.types.ts stays unchanged until a real local stack is available.",
@@ -604,7 +617,7 @@
       "sections": {
         "Added": [
           "Light, Dark and System appearance preferences, saved on the device and available offline.",
-          "Version information and release notes in Settings \u2192 About.",
+          "Version information and release notes in Settings → About.",
           "Validated semantic-version release tooling and a maintained changelog."
         ],
         "Changed": [

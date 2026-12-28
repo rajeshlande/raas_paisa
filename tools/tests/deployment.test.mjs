@@ -205,3 +205,63 @@ test("automatic deployment policy rejects missing gates, PR triggers and unpinne
     );
   }
 });
+
+test("all missing production settings are reported together without echoing supplied values", () => {
+  const supplied = "synthetic-invalid-account-never-log";
+  assert.throws(
+    () =>
+      deploymentRequest(["--env", "production", "--confirm"], {
+        CLOUDFLARE_ACCOUNT_ID: supplied,
+      }),
+    (error) => {
+      for (const name of [
+        "DEPLOYMENT_APPROVED",
+        "RELEASE_GATES_APPROVED",
+        "CLOUDFLARE_ACCOUNT_ID",
+        "CLOUDFLARE_API_TOKEN",
+      ])
+        assert.ok(error.message.includes(name), name);
+      assert.ok(error.message.includes("GitHub"));
+      assert.ok(!error.message.includes(supplied));
+      return true;
+    },
+  );
+});
+
+test("malformed provider tokens fail safely instead of becoming request header values", () => {
+  for (const token of [
+    " ",
+    "synthetic-token\nsecond-line",
+    "synthetic-token\rsecond-line",
+    "synthetic-token\t",
+    "Bearer synthetic-token",
+    '"synthetic-token"',
+    '{"token":"synthetic-token"}',
+    "synthetic-\u0000-token",
+    "synthetic-\u007f-token",
+    "synthetic-\u0100-token",
+  ]) {
+    assert.throws(
+      () =>
+        deploymentRequest(["--env", "staging", "--confirm"], {
+          ...env,
+          CLOUDFLARE_API_TOKEN: token,
+        }),
+      (error) => {
+        assert.ok(error.message.includes("CLOUDFLARE_API_TOKEN"));
+        if (token.trim()) assert.ok(!error.message.includes(token));
+        return true;
+      },
+    );
+  }
+});
+
+test("single-line token syntax permits common token characters without certifying provider validity", () => {
+  assert.equal(
+    deploymentRequest(["--env", "staging", "--confirm"], {
+      ...env,
+      CLOUDFLARE_API_TOKEN: "synthetic.not-real_~+/=-token",
+    }),
+    "staging",
+  );
+});

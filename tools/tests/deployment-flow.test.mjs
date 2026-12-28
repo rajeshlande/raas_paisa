@@ -140,3 +140,36 @@ test("missing production approval and missing CI source cannot reach build or up
     assert.equal(r.uploads.length, 0);
   }
 });
+
+test("all configuration errors are listed before any source, build or upload subprocess", async (t) => {
+  const r = await scenario(
+    t,
+    {},
+    {
+      DEPLOYMENT_APPROVED: "",
+      RELEASE_GATES_APPROVED: "",
+      CLOUDFLARE_ACCOUNT_ID: "synthetic-bad-account",
+      CLOUDFLARE_API_TOKEN: "",
+    },
+  );
+  assert.notEqual(r.result.status, 0);
+  assert.deepEqual(r.state.calls, []);
+  for (const name of [
+    "DEPLOYMENT_APPROVED",
+    "RELEASE_GATES_APPROVED",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CLOUDFLARE_API_TOKEN",
+  ])
+    assert.ok(r.result.stderr.includes(name), name);
+  assert.ok(!r.result.stderr.includes("synthetic-bad-account"));
+});
+
+test("multiline provider token never reaches a subprocess or appears in diagnostic output", async (t) => {
+  const token = "synthetic-private-first-line\nsynthetic-private-second-line";
+  const r = await scenario(t, {}, { CLOUDFLARE_API_TOKEN: token });
+  assert.notEqual(r.result.status, 0);
+  assert.deepEqual(r.state.calls, []);
+  assert.match(r.result.stderr, /CLOUDFLARE_API_TOKEN/);
+  assert.ok(!r.result.stderr.includes("synthetic-private-first-line"));
+  assert.ok(!r.result.stderr.includes("synthetic-private-second-line"));
+});
