@@ -82,6 +82,7 @@ jobs:
           npm install --global "$(node -p "require('./package.json').packageManager")" --ignore-scripts
           test "$(npm --version)" = "$(node -p "require('./package.json').packageManager.slice(4)")"
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run release:verify
       - run: npm run check:docs
       - run: npm run test:docs

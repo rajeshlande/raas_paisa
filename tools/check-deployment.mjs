@@ -11,6 +11,11 @@ export function validateWorkerConfig(config) {
   assert.equal(config.assets?.not_found_handling, "none");
   assert.ok(config.compatibility_flags?.includes("nodejs_compat"));
   assert.equal(
+    config.keep_names,
+    false,
+    "Do not inject Worker-only name helpers into serialized browser scripts",
+  );
+  assert.equal(
     config.keep_vars,
     true,
     "Dashboard runtime vars must survive deployment",
@@ -29,6 +34,10 @@ export function validateWorkerConfig(config) {
     ["default", config],
     ...Object.entries(config.env ?? {}),
   ]) {
+    assert.ok(
+      settings.keep_names === undefined || settings.keep_names === false,
+      `Name preservation must remain disabled for ${target}`,
+    );
     assert.ok(settings.name, `Missing Worker name for ${target}`);
     assert.equal(
       settings.services?.find((s) => s.binding === "WORKER_SELF_REFERENCE")

@@ -74,6 +74,13 @@ test("quality jobs retain minifier/Edge build gates and configured local Worker 
     /npm run test:worker\n\s+- run: npm run test:worker:account/,
   );
   assert.match(workflow, /reports\/p8-remediation\/worker-account\.json/);
+  const worker = workflow
+    .split("\n  worker:\n")[1]
+    .split("\n  mobile-webkit:\n")[0];
+  assert.match(
+    worker,
+    /npm ci\n\s+- run: npx playwright install --with-deps chromium/,
+  );
 });
 
 test("dependency updates stay manual without scheduled Dependabot configuration", async () => {
@@ -132,4 +139,26 @@ test("native publishing aliases use explicit production and no custom guard requ
     "tools/tests/fixtures/cloudflare-release.mjs",
   ])
     await assert.rejects(access(file), { code: "ENOENT" });
+});
+
+test("Worker name preservation cannot leak helpers into serialized browser bootstraps", () => {
+  assert.equal(config.keep_names, false);
+  for (const mutate of [
+    (c) => {
+      delete c.keep_names;
+    },
+    (c) => {
+      c.keep_names = true;
+    },
+    (c) => {
+      c.env.staging.keep_names = true;
+    },
+    (c) => {
+      c.env.production.keep_names = true;
+    },
+  ]) {
+    const bad = structuredClone(config);
+    mutate(bad);
+    assert.throws(() => validateWorkerConfig(bad));
+  }
 });

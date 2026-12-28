@@ -74,7 +74,7 @@ Reference inspected: [`rajeshlande/myClinic`](https://github.com/rajeshlande/myC
 myClinic is a Vite static SPA using `dist` assets/browser `VITE_*` configuration, with a separate Pages alternative and GitHub Pages workflow. This repository is a Next.js server application with auth/API routes. It needs **Cloudflare Workers + OpenNext**, not a static Pages upload or `output: export`:
 
 - Worker entry: `.open-next/worker.js`; assets: `.open-next/assets`.
-- Keep `nodejs_compat`, Worker self-reference bindings and explicit production/staging targets.
+- Keep `nodejs_compat`, `keep_names: false`, Worker self-reference bindings and explicit production/staging targets.
 - Keep Worker-first `/account`, `/account/*` and `/api/*` paths, no private SPA fallback, callback query redaction, private no-store responses and PWA exclusions.
 - Do not copy the reference's Worker name, static `dist`, Vite variables, hash routing or GitHub Pages publisher.
 
@@ -96,15 +96,20 @@ npm run build
 npm run test:backend:http
 npm run build:cloudflare -- --env staging
 npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
+npx playwright install --with-deps chromium
 npm run test:worker
 npm run test:worker:account
 ```
 
-The dry-run only bundles locally. Worker/account tests use local runtimes and synthetic fixtures; they do not verify a real Supabase project or publish anything. Source policy validation returns `hostedVerified: false`. GitHub continues the broader browser, mobile WebKit, performance, build-safety and schema/release checks.
+The dry-run only bundles locally. The Worker job installs Chromium and executes actual Worker-emitted theme scripts before hydration across phone/desktop light/dark/system modes, palettes and blocked storage, then verifies hydrated theme interaction. Worker/account tests use local runtimes and synthetic fixtures; they do not verify a real Supabase project or publish anything. Source policy validation returns `hostedVerified: false`. GitHub continues the broader browser, mobile WebKit, performance, build-safety and schema/release checks.
 
 Do not run `npm run cloudflare:deploy` as a diagnostic: that is the actual production upload command, intended for Cloudflare's authorized native build integration. For an OpenNext production bundle check without uploading, build and use an explicit Wrangler dry-run, not the deploy alias.
 
 ## Toolchain warnings and troubleshooting
+
+- **`__name is not defined` in account HTML:** Wrangler's default name preservation can inject Worker-scoped helpers into the function that next-themes serializes into a browser script. v0.19.12 explicitly sets `keep_names: false` and rejects target overrides that restore it. This is a bundling correction, not an auth/runtime configuration bypass. Rebuild and deploy the corrected source through the normal native lane; the source patch alone does not change the currently deployed Worker.
+- **“Cloud accounts aren’t connected yet” despite variables being listed:** if the screen also shows Production branch, Build command, Deploy command and API token, its Variables and secrets section is the **build environment**. Add all three application values to the actual Worker's separate **runtime Variables and Secrets** and save/deploy that runtime configuration. For a workers.dev deployment, `APP_ORIGIN` is the exact HTTPS origin without `/account`. Check the full name `SUPABASE_PUBLISHABLE_KEY`, the `sb_publishable_` prefix and no extra quotes/whitespace. Keep provider-managed build authorization; never substitute a service-role key. The app deliberately uses the same disabled gate for missing or invalid configuration. This happens before database connectivity is established and is independent of the theme-script error.
+- **Install-banner warning about `beforeinstallprompt.preventDefault()`:** the PWA intentionally defers the automatic prompt for its custom install control. This informational browser message is not the account gate or the uncaught `__name` exception; do not remove the PWA/private-cache controls to silence it.
 
 - **`Too small: expected string to have >=12 characters`:** the previous shared password schema rejected existing short credentials before reaching Supabase. v0.19.10 allows nonempty login passwords up to 128 characters unchanged and displays clear new-password messages. Signup/reset still require 12–128. Do not trim passwords. A provider `401` is separate: check the exact credentials and confirmed email; this patch does not reset a user's password.
 - **Old guard/approval errors:** verify that the build uses the updated source and direct script aliases, not an older commit/custom helper. Remove obsolete dashboard overrides and the old release-branch trigger only as part of the reviewed cutover. Retry builds use current dashboard settings; inspect the selected commit.

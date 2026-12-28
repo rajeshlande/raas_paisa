@@ -11,6 +11,16 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.12] — 2026-12-28
+
+### Changed
+
+- Clarify that the disabled account gate requires valid Worker runtime Supabase settings and APP_ORIGIN, not only build Variables and secrets. Distinguish this configuration issue from the theme bundling error and informational deferred PWA install prompt. No application dependency, auth/finance/schema, hosted runtime setting, push or deployment change.
+
+### Fixed
+
+- Fix Worker-served inline theme initialization failing with __name is not defined by explicitly disabling Wrangler name preservation and rejecting target overrides. Add real Chromium local-Worker regression coverage before hydration across phone/desktop modes, palettes and denied storage, plus hydrated theme interaction; keep existing HTTP/cache/auth smoke checks and install Chromium in the Worker quality job.
+
 ## [0.19.11] — 2026-12-28
 
 ### Changed

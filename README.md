@@ -6,6 +6,8 @@
 
 **Implemented source configuration (v0.19.10):** Cloudflare Workers Builds publishes directly from `main` using OpenNext. Custom promotion/native guards and GitHub production approvals/credentials are removed; all three GitHub quality jobs remain. Native deployment does **not** wait for post-push CI: configure required PR checks/protected main before enabling it. See the [deployment guide](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline) for the owner-operated dashboard cutover and required runtime values. No hosted setting or deployment was changed here; no Pages migration or domain/runtime change.
 
+**Worker browser compatibility (v0.19.12):** disable Wrangler name-preservation helpers in serialized theme scripts; real Worker Chromium checks now cover initialization before hydration and interactive themes. The account setup gate still requires valid **runtime** values, not only build variables; see [troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).
+
 ## Toolchain
 
 Use **Node 26.14.0** from `.node-version` with **npm 12.2.3** from `packageManager` before `npm ci`; GitHub selects/verifies the npm pin explicitly, and Cloudflare should select it from the manifest (verify its hosted install log). Reviewed install-script approvals are version-specific. See [toolchain warnings and troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).

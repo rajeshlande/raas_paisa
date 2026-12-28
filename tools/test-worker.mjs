@@ -1,6 +1,7 @@
 // Brief local workerd smoke run; no tokens, hosted services or deployment.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { chromium } from "@playwright/test";
 import { readFile, mkdir, writeFile, readdir } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 const origin = "http://127.0.0.1:8788";
@@ -91,6 +92,183 @@ try {
         await r.text(),
         /no project is configured in this environment/i,
       );
+    },
+  );
+  await check(
+    "Worker inline themes execute before hydration without browser errors at phone and desktop sizes",
+    async () => {
+      const browser = await chromium.launch();
+      try {
+        const cases = [
+          {
+            colour: "green",
+            mode: "light",
+            system: "dark",
+            expectedMode: "light",
+          },
+          {
+            colour: "blue",
+            mode: "dark",
+            system: "light",
+            expectedMode: "dark",
+          },
+          {
+            colour: "purple",
+            mode: "system",
+            system: "dark",
+            expectedMode: "dark",
+          },
+          {
+            colour: "amber",
+            mode: "system",
+            system: "light",
+            expectedMode: "light",
+          },
+          { system: "dark", expectedColour: "green", expectedMode: "dark" },
+          {
+            colour: "unknown",
+            mode: "system",
+            system: "light",
+            expectedColour: "green",
+            expectedMode: "light",
+          },
+          { denied: true, system: "dark", expectedColour: "green" },
+        ];
+        for (const width of [390, 1440]) {
+          for (const path of ["/account", "/account/login"]) {
+            for (const fixture of cases) {
+              const context = await browser.newContext({
+                viewport: { width, height: 900 },
+                colorScheme: fixture.system,
+                serviceWorkers: "block",
+              });
+              try {
+                await context.addInitScript((value) => {
+                  if (value.denied) {
+                    Object.defineProperty(window, "localStorage", {
+                      configurable: true,
+                      get() {
+                        throw new DOMException("Blocked", "SecurityError");
+                      },
+                    });
+                  } else {
+                    if (value.colour)
+                      localStorage.setItem(
+                        "raas_paisa_colour_v1",
+                        value.colour,
+                      );
+                    if (value.mode)
+                      localStorage.setItem("raas_paisa_theme_v1", value.mode);
+                  }
+                }, fixture);
+                // Only the actual Worker-emitted inline scripts may initialize
+                // appearance: hydration must not repair or hide a bootstrap error.
+                await context.route("**/*", (route) =>
+                  route.request().resourceType() === "script" &&
+                  new URL(route.request().url()).pathname.startsWith(
+                    "/_next/static/",
+                  )
+                    ? route.abort()
+                    : route.continue(),
+                );
+                const page = await context.newPage();
+                const errors = [];
+                page.on("pageerror", (error) => errors.push(error.message));
+                await page.goto(origin + path, {
+                  waitUntil: "domcontentloaded",
+                });
+                const scripts = await page
+                  .locator("script:not([src])")
+                  .allTextContents();
+                assert.equal(
+                  scripts.filter(
+                    (script) =>
+                      script.includes("document.documentElement") &&
+                      script.includes("localStorage"),
+                  ).length,
+                  2,
+                  "Both pre-hydration appearance scripts must be present",
+                );
+                assert.deepEqual(
+                  errors,
+                  [],
+                  `Inline bootstrap errors at ${width}px ${path}`,
+                );
+                const appearance = await page.evaluate(() => ({
+                  colour: document.documentElement.dataset.colour,
+                  mode: document.documentElement.dataset.theme,
+                  background:
+                    document.documentElement.style.getPropertyValue(
+                      "--background",
+                    ),
+                }));
+                assert.equal(
+                  appearance.colour,
+                  fixture.expectedColour ?? fixture.colour,
+                );
+                if (fixture.expectedMode)
+                  assert.equal(appearance.mode, fixture.expectedMode);
+                assert.match(appearance.background, /^#[0-9a-f]{6}$/i);
+              } finally {
+                await context.close();
+              }
+            }
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+    },
+  );
+  await check(
+    "Worker themes remain interactive after hydration without browser errors",
+    async () => {
+      const browser = await chromium.launch();
+      try {
+        for (const width of [390, 1440]) {
+          const context = await browser.newContext({
+            viewport: { width, height: 900 },
+            colorScheme: "light",
+            serviceWorkers: "block",
+          });
+          context.setDefaultTimeout(30_000);
+          try {
+            await context.addInitScript(() => {
+              localStorage.setItem("raas_paisa_colour_v1", "blue");
+              localStorage.setItem("raas_paisa_theme_v1", "dark");
+            });
+            const page = await context.newPage();
+            const errors = [];
+            page.on("pageerror", (error) => errors.push(error.message));
+            await page.goto(origin + "/account/login", {
+              waitUntil: "networkidle",
+            });
+            assert.equal(
+              await page.locator("html").getAttribute("data-theme"),
+              "dark",
+            );
+            await page
+              .getByRole("combobox", { name: "Color theme", exact: true })
+              .selectOption("light");
+            await page.waitForFunction(
+              () => document.documentElement.dataset.theme === "light",
+            );
+            assert.equal(
+              await page.locator("html").getAttribute("data-colour"),
+              "blue",
+            );
+            assert.deepEqual(
+              errors,
+              [],
+              `Hydrated Worker errors at ${width}px`,
+            );
+          } finally {
+            await context.close();
+          }
+        }
+      } finally {
+        await browser.close();
+      }
     },
   );
   await check(
