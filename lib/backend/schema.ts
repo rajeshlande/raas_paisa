@@ -56,7 +56,12 @@ export const authInput = z
   .object({
     action: z.enum(["login", "signup", "forgot", "reset", "logout"]),
     email: z.email().max(254).optional(),
-    password: z.string().min(12).max(128).optional(),
+    // Existing credentials are not subject to the new-password minimum.
+    // Never trim/normalize a password before passing it to Supabase.
+    password: z
+      .string({ error: "Enter your password." })
+      .max(128, "Use a password of 128 characters or fewer.")
+      .optional(),
     name: z.string().trim().min(1).max(80).pipe(clean).optional(),
   })
   .strict()
@@ -71,7 +76,20 @@ export const authInput = z
       ctx.addIssue({
         code: "custom",
         path: ["password"],
-        message: "Enter a password of at least 12 characters.",
+        message:
+          value.action === "login"
+            ? "Enter your password."
+            : "Enter a new password of at least 12 characters.",
+      });
+    if (
+      ["signup", "reset"].includes(value.action) &&
+      value.password &&
+      value.password.length < 12
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: "Use at least 12 characters for a new password.",
       });
     if (value.action === "signup" && !value.name)
       ctx.addIssue({

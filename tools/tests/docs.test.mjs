@@ -41,3 +41,45 @@ test("broken links and links to ignored evidence are rejected", async (t) => {
   );
   await assert.rejects(checkDocs(root), /ignored evidence/);
 });
+
+test("deployment guide describes implemented native publishing without custom guard credentials", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const guide = await readFile("docs/DEPLOYMENT.md", "utf8");
+  const pkg = JSON.parse(await readFile("package.json", "utf8"));
+  const quality = await readFile(".github/workflows/quality.yml", "utf8");
+  for (const text of [
+    "9785715ac48df963fd6584e04ecda9425ef955bb",
+    "npm run cloudflare:build",
+    "npm run cloudflare:deploy",
+    "SUPABASE_URL",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "APP_ORIGIN",
+    "does **not** wait",
+    ".open-next/worker.js",
+    ".open-next/assets",
+    "no custom build secrets",
+  ])
+    assert.ok(guide.includes(text), `Missing deployment explanation: ${text}`);
+  assert.equal(
+    pkg.scripts["cloudflare:build"],
+    "opennextjs-cloudflare build --env production",
+  );
+  assert.equal(
+    pkg.scripts["cloudflare:deploy"],
+    "opennextjs-cloudflare deploy --env production",
+  );
+  assert.doesNotMatch(quality, /promote-production|environment:|secrets\./);
+  assert.doesNotMatch(
+    guide,
+    /Documentation-only update|not yet implemented by this documentation change/,
+  );
+});
+
+test("deployment guide keeps setup/troubleshooting anchors and no-upload local checks", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const guide = await readFile("docs/DEPLOYMENT.md", "utf8");
+  assert.match(guide, /^## Quick setup: single deployment pipeline$/m);
+  assert.match(guide, /^## Toolchain warnings and troubleshooting$/m);
+  assert.ok(guide.includes("wrangler deploy --dry-run --env staging"));
+  assert.ok(guide.includes("No bundles or shell handoff helpers"));
+});

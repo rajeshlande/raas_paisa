@@ -235,6 +235,9 @@ test("password recovery PKCE leads to protected reset then sign-in, not arbitrar
   await expect(
     page.getByRole("heading", { name: "Choose a new password", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByLabel("New password", { exact: true }),
+  ).toHaveAttribute("minlength", "12");
   await page
     .getByLabel("New password", { exact: true })
     .fill("another-fictional-password");
@@ -522,4 +525,105 @@ test("root verifies the real account session before opening the workspace", asyn
   await expect(
     page.getByRole("heading", { name: "Account transactions", exact: true }),
   ).toBeVisible();
+});
+
+test("legacy short credentials are authenticated by the provider unchanged; new passwords still require 12 characters", async ({
+  request,
+}) => {
+  for (const password of ["old-pass", "x"]) {
+    const denied = await request.post("/api/auth/session", {
+      headers,
+      data: { action: "login", email: "legacy@example.test", password },
+    });
+    expect(denied.status()).toBe(401);
+    expect((await denied.json()).error).toBe(
+      "Sign-in failed. Check your details and confirm your email.",
+    );
+  }
+  const accepted = await request.post("/api/auth/session", {
+    headers,
+    data: {
+      action: "login",
+      email: "legacy@example.test",
+      password: " old-pass ",
+    },
+  });
+  expect(accepted.status()).toBe(200);
+  expect(accepted.headers()["cache-control"]).toContain("no-store");
+  for (const action of ["signup", "reset"]) {
+    const denied = await request.post("/api/auth/session", {
+      headers,
+      data: {
+        action,
+        ...(action === "signup"
+          ? { email: "new@example.test", name: "New" }
+          : {}),
+        password: "short-only",
+      },
+    });
+    expect(denied.status()).toBe(400);
+    expect((await denied.json()).error).toBe(
+      "Use at least 12 characters for a new password.",
+    );
+  }
+});
+
+test("sign-in UI accepts the exact existing short password at phone and desktop sizes", async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.context().clearCookies();
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/account/login");
+    const password = page.getByLabel("Password", { exact: true });
+    await expect(password).toHaveAttribute("minlength", "1");
+    await expect(page.locator("#cloud-password-hint")).toHaveText(
+      "Enter your existing account password.",
+    );
+    await page
+      .getByLabel("Email address", { exact: true })
+      .fill("legacy@example.test");
+    await password.fill(" old-pass ");
+    const sent = page.waitForRequest(
+      (r) => r.url().endsWith("/api/auth/session") && r.method() === "POST",
+    );
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    expect((await sent).postDataJSON().password).toBe(" old-pass ");
+    await expect(
+      page.getByRole("heading", { name: "Account transactions", exact: true }),
+    ).toBeVisible();
+  }
+});
+
+test("signup UI explains the new-password minimum without raw schema errors or a network submission", async ({
+  page,
+}) => {
+  await page.goto("/account/signup");
+  await page.getByLabel("Name", { exact: true }).fill("New account");
+  await page
+    .getByLabel("Email address", { exact: true })
+    .fill("new@example.test");
+  const password = page.getByLabel("Password", { exact: true });
+  await expect(password).toHaveAttribute("minlength", "12");
+  await password.fill("short-only");
+  await page.locator("form").evaluate((form) => {
+    (form as HTMLFormElement).noValidate = true;
+  });
+  let calls = 0;
+  page.on("request", (request) => {
+    if (
+      request.url().endsWith("/api/auth/session") &&
+      request.method() === "POST"
+    )
+      calls++;
+  });
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await expect(page.locator(".cloud-auth-card").getByRole("alert")).toHaveText(
+    "Use at least 12 characters for a new password.",
+  );
+  await expect(password).toBeFocused();
+  await expect(password).toHaveValue("short-only");
+  expect(calls).toBe(0);
 });

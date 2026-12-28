@@ -11,6 +11,32 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.11] — 2026-12-28
+
+### Changed
+
+- Update the project npm pin from 11.21.3 to the registry latest stable 12.2.3, compatible with the approved Node 26.14.0 runtime. All three GitHub quality jobs install and verify the manifest npm version before npm ci; update the Cloudflare policy/docs and local setup commands. Retain exact dependency lock records, reviewed install-script approvals and the direct-main deployment architecture; no hosted settings or deployment changed.
+
+## [0.19.10] — 2026-12-28
+
+### Changed
+
+- Replace the custom quality-approved release-branch promotion/native guard lane with Cloudflare-native main builds using explicit production OpenNext build/deploy aliases. Retain all three read-only GitHub quality jobs, but no post-push approval wait or custom build/read-token requirements. Document protected-main/required-PR-check prerequisites, runtime settings and owner-operated dashboard cutover; no hosted operations performed.
+
+### Fixed
+
+- Allow existing nonempty login passwords of 1–128 characters without trimming so the authentication provider decides credential validity. Keep signup/reset at 12–128 characters with clear password validation/help text instead of raw minimum-length errors; add policy, HTTP and phone/desktop browser regressions using synthetic local Auth only.
+
+## [0.19.9] — 2026-12-28
+
+### Changed
+
+- Rewrite the deployment guide from scratch using the inspected myClinic Workers approach, adapted to this application's OpenNext server routes rather than copying its Vite static assets. Document the proposed simple GitHub-main-to-Cloudflare setup, exact build/deploy commands, two Supabase runtime values plus APP_ORIGIN, tooling, verification and troubleshooting.
+
+### Fixed
+
+- Clearly distinguish the documented replacement from the still-implemented v0.19.8 quality-gated release-branch workflow and native guards. Explain the prerequisite policy/source changes and why custom read tokens remain required until that separate implementation is retired. No pipeline, auth, runtime, SQL, dependency-version, hosted-setting or domain change.
+
 ## [0.19.8] — 2026-12-28
 
 ### Changed

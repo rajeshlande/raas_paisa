@@ -39,7 +39,7 @@ Use two disposable, separately owned accounts and synthetic ledger data. Capture
 - [ ] **S01:** Rerun production and full dependency audits on the approved lockfile/commit. Local 0.17.2 resolves the known Terser advisory; advisories are time-sensitive and a clean audit is not complete security approval.
 - [ ] **S02:** Review actual grants, RLS, owner isolation, RPC exposure/search paths and anonymous access with provider security/performance advisors. Review findings individually; do not waive them because embedded tests passed.
 - [ ] **S03:** Review repository branch/environment protections, least-privilege deployment credentials, redacted monitoring, callback-query logging, allowed origins and public/source-map exposure in the deployed artifact.
-- [ ] **S04:** Name a reviewer and owner for every finding; record severity, remediation or explicitly justified disposition, retest and residual risk. An assistant must not invent an approval or set `RELEASE_GATES_APPROVED=true`.
+- [ ] **S04:** Name a reviewer and owner for every finding; record severity, remediation or explicitly justified disposition, retest and residual risk. An assistant must not invent an approval or mark an external acceptance gate complete. The custom deployment approval flags were retired in v0.19.10; removing them does not satisfy these evidence requirements.
 
 Evidence: review date/versions, redacted advisor/dependency results, access-control outcomes, finding disposition and reviewer sign-off. No private keys, source dumps or real financial records in committed documentation.
 

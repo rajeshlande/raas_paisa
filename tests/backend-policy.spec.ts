@@ -181,3 +181,57 @@ test("P4 demo taxonomy is not silently accepted by the unchanged account contrac
     ).toBe(false);
   }
 });
+
+test("existing account passwords shorter than 12 characters reach sign-in validation unchanged", () => {
+  for (const password of [
+    "a",
+    "old-pass",
+    " old-pass ",
+    "x".repeat(12),
+    "x".repeat(128),
+  ]) {
+    const parsed = authInput.parse({
+      action: "login",
+      email: "legacy@example.test",
+      password,
+    });
+    expect(parsed.password).toBe(password);
+  }
+  for (const password of [undefined, "", "x".repeat(129), 12345678])
+    expect(
+      authInput.safeParse({
+        action: "login",
+        email: "legacy@example.test",
+        password,
+      }).success,
+    ).toBe(false);
+});
+
+test("signup and password reset keep 12–128 characters and use clear validation messages", () => {
+  for (const action of ["signup", "reset"] as const) {
+    const fields =
+      action === "signup"
+        ? { email: "new@example.test", name: "New account" }
+        : {};
+    for (const password of [
+      undefined,
+      "",
+      "synthetic",
+      "x".repeat(11),
+      "x".repeat(129),
+    ]) {
+      const parsed = authInput.safeParse({ action, ...fields, password });
+      expect(parsed.success).toBe(false);
+      if (!parsed.success) {
+        expect(parsed.error.issues[0].message).toMatch(/password|characters/);
+        expect(parsed.error.issues[0].message).not.toMatch(
+          /Too small|expected string|>=/,
+        );
+      }
+    }
+    for (const password of ["x".repeat(12), " x".repeat(64)])
+      expect(authInput.parse({ action, ...fields, password }).password).toBe(
+        password,
+      );
+  }
+});

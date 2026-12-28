@@ -1,6 +1,6 @@
 {
   "name": "raas_paisa",
-  "version": "0.19.8",
+  "version": "0.19.11",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
@@ -38,8 +38,8 @@
     "test:pwa-build": "node --test tools/tests/pwa-build.test.mjs",
     "test:colour-themes": "node --test tools/tests/colour-themes.test.mjs",
     "test:toolchain": "node --test tools/tests/toolchain.test.mjs",
-    "cloudflare:build": "node tools/cloudflare-native.mjs build",
-    "cloudflare:deploy": "node tools/cloudflare-native.mjs deploy"
+    "cloudflare:build": "opennextjs-cloudflare build --env production",
+    "cloudflare:deploy": "opennextjs-cloudflare deploy --env production"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
@@ -90,5 +90,5 @@
     "esbuild@0.28.2": true,
     "workerd@1.20261208.1": true
   },
-  "packageManager": "npm@11.21.3"
+  "packageManager": "npm@12.2.3"
 }

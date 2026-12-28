@@ -44,7 +44,7 @@ test("project and lock engines agree with the owner-approved Node 26 pin", async
   assert.equal(lock.packages[""].engines.node, pkg.engines.node);
 });
 
-test("all quality and promotion setup-node steps consume the single runtime pin", async () => {
+test("all three non-publishing quality setup-node steps consume the single runtime pin", async () => {
   let count = 0;
   for (const file of ["quality.yml"]) {
     const source = await read(`.github/workflows/${file}`);
@@ -57,7 +57,7 @@ test("all quality and promotion setup-node steps consume the single runtime pin"
       count++;
     }
   }
-  assert.equal(count, 4);
+  assert.equal(count, 3);
 });
 
 test("install-script approvals cover only the two exact reviewed locked versions", async () => {
@@ -172,5 +172,40 @@ test("official action revisions use reviewed v6 pins rather than deprecated Node
       /FORCE_JAVASCRIPT_ACTIONS_TO_NODE|ACTIONS_ALLOW_USE_UNSECURE_NODE/,
     );
   }
-  assert.equal(count, 11);
+  assert.equal(count, 9);
+});
+
+test("project selects the reviewed npm stable release independently of Node's bundled npm", async () => {
+  const pkg = await json("package.json");
+  assert.equal(pkg.packageManager, "npm@12.2.3");
+  assert.match(pkg.packageManager, /^npm@\d+\.\d+\.\d+$/);
+  const guide = await read("docs/DEPLOYMENT.md");
+  assert.ok(guide.includes("`12.2.3`, pinned in `packageManager`"));
+});
+
+test("each quality job installs and verifies the manifest npm pin before npm ci", async () => {
+  const source = await read(".github/workflows/quality.yml");
+  const jobs = [
+    ...source.matchAll(
+      /^  (?:chromium|worker|mobile-webkit):\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm,
+    ),
+  ];
+  assert.equal(jobs.length, 3);
+  for (const [, job] of jobs) {
+    const install = job.indexOf(
+      'npm install --global "$(node -p "require(\'./package.json\').packageManager")" --ignore-scripts',
+    );
+    const verify = job.indexOf(
+      'test "$(npm --version)" = "$(node -p "require(\'./package.json\').packageManager.slice(4)")"',
+    );
+    assert.ok(
+      install > job.indexOf("- uses: actions/setup-node@") && install >= 0,
+    );
+    assert.ok(verify > install);
+    assert.ok(job.indexOf("- run: npm ci") > verify);
+    assert.doesNotMatch(
+      job,
+      /npm install --global npm@latest|npm update|--ignore-scripts\s*\n\s*- run: npm ci --ignore-scripts/,
+    );
+  }
 });

@@ -18,6 +18,10 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Select pinned npm
+        run: |
+          npm install --global "$(node -p "require('./package.json').packageManager")" --ignore-scripts
+          test "$(npm --version)" = "$(node -p "require('./package.json').packageManager.slice(4)")"
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run db:schema:check
@@ -73,6 +77,10 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Select pinned npm
+        run: |
+          npm install --global "$(node -p "require('./package.json').packageManager")" --ignore-scripts
+          test "$(npm --version)" = "$(node -p "require('./package.json').packageManager.slice(4)")"
       - run: npm ci
       - run: npm run release:verify
       - run: npm run check:docs
@@ -108,6 +116,10 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Select pinned npm
+        run: |
+          npm install --global "$(node -p "require('./package.json').packageManager")" --ignore-scripts
+          test "$(npm --version)" = "$(node -p "require('./package.json').packageManager.slice(4)")"
       - run: npm ci
       - run: npx playwright install --with-deps webkit
       - run: npm run release:verify
@@ -135,46 +147,3 @@ jobs:
           path: |
             screenshots/
             test-results/
-
-  promote-production:
-    name: Promote verified main to Cloudflare
-    needs: [chromium, worker, mobile-webkit]
-    if: >-
-      ${{ github.event_name == 'push' &&
-          github.ref == 'refs/heads/main' &&
-          github.event.repository.default_branch == 'main' &&
-          github.repository == 'rajeshlande/raas_paisa' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    environment: production
-    permissions:
-      contents: write
-    concurrency:
-      group: cloudflare-deploy-production
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-      - name: Validate production authorization and release configuration
-        env:
-          DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}
-          RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_WORKER_TAG: ${{ vars.CLOUDFLARE_WORKER_TAG }}
-          CLOUDFLARE_BUILDS_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_READ_TOKEN }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node tools/promote-cloudflare.mjs --authorize
-      - name: Hand off approved SHA; wait for Cloudflare-side build and deployment
-        env:
-          DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}
-          RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_WORKER_TAG: ${{ vars.CLOUDFLARE_WORKER_TAG }}
-          CLOUDFLARE_BUILDS_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_READ_TOKEN }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node tools/promote-cloudflare.mjs

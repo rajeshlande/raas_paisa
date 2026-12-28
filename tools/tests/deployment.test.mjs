@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 import {
   validateDeploymentWorkflows,
+  validateNativeScripts,
   validateWorkerConfig,
   checkDeployment,
 } from "../check-deployment.mjs";
@@ -83,27 +84,52 @@ test("dependency updates stay manual without scheduled Dependabot configuration"
   assert.match(policy, /Keep vulnerability alerts available for manual review/);
 });
 
-test("only the quality-gated main handoff exists, without GitHub builds/uploads or credentials", async () => {
+test("GitHub retains only credential-free quality jobs, never promotion or publishing", async () => {
   const quality = await readFile(".github/workflows/quality.yml", "utf8");
   assert.doesNotThrow(() => validateDeploymentWorkflows(quality));
   for (const [from, to] of [
     ["branches: [main]", "branches: ['**']"],
-    ["needs: [chromium, worker, mobile-webkit]", "needs: [worker]"],
-    ["github.event_name == 'push'", "github.event_name == 'pull_request'"],
-    ["github.ref == 'refs/heads/main'", "true"],
-    ["environment: production", "environment: staging"],
-    ["ref: ${{ github.sha }}", "ref: main"],
-    ["cancel-in-progress: false", "cancel-in-progress: true"],
-    ["RELEASE_GATES_APPROVED:", "REMOVED_APPROVAL:"],
-    ["run: node tools/promote-cloudflare.mjs", "run: npm ci"],
-    ["contents: write", "contents: read"],
-  ]) {
-    assert.ok(quality.includes(from));
+    ["contents: read", "contents: write"],
+    ["npm run test:e2e", "echo omitted"],
+    ["npm run test:worker:account", "echo omitted"],
+    ["npm run test:mobile:webkit", "echo omitted"],
+    [
+      "wrangler deploy --dry-run --env staging",
+      "wrangler deploy --env staging",
+    ],
+    ["persist-credentials: false", "persist-credentials: true"],
+  ])
     assert.throws(() => validateDeploymentWorkflows(quality.replace(from, to)));
-  }
+  for (const extra of [
+    "\n  promote-production:\n    runs-on: ubuntu-latest\n",
+    "\n# DEPLOYMENT_APPROVED\n",
+    "\n# secrets.CLOUDFLARE_API_TOKEN\n",
+    "\n# environment: production\n",
+  ])
+    assert.throws(() => validateDeploymentWorkflows(quality + extra));
+});
+
+test("native publishing aliases use explicit production and no custom guard requirements", async () => {
+  const pkg = JSON.parse(await readFile("package.json", "utf8"));
+  assert.doesNotThrow(() => validateNativeScripts(pkg));
+  for (const script of ["cloudflare:build", "cloudflare:deploy"])
+    for (const replacement of [
+      "node tools/cloudflare-native.mjs build",
+      "npx wrangler deploy",
+      "opennextjs-cloudflare deploy",
+      "opennextjs-cloudflare deploy --env staging",
+    ]) {
+      const bad = structuredClone(pkg);
+      bad.scripts[script] = replacement;
+      assert.throws(() => validateNativeScripts(bad));
+    }
   for (const file of [
     ".github/workflows/deploy.yml",
     "tools/deploy-cloudflare.mjs",
+    "tools/promote-cloudflare.mjs",
+    "tools/cloudflare-native.mjs",
+    "tools/cloudflare-release.mjs",
+    "tools/tests/fixtures/cloudflare-release.mjs",
   ])
     await assert.rejects(access(file), { code: "ENOENT" });
 });

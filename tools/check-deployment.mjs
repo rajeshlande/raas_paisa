@@ -66,81 +66,58 @@ export function validateWorkerConfig(config) {
 export function validateDeploymentWorkflows(quality) {
   assert.match(quality, /^on:\n  push:\n    branches: \[main\]/m);
   assert.match(quality, /^  pull_request:/m);
+  assert.match(quality, /permissions:\n  contents: read/);
   assert.doesNotMatch(
     quality,
     /workflow_dispatch:|workflow_call:|pull_request_target:/,
   );
-  assert.match(quality, /permissions:\n  contents: read/);
-  const marker = "\n  promote-production:\n";
-  assert.equal(
-    quality.split(marker).length,
-    2,
-    "One production handoff job required",
-  );
-  const automatic = quality.split(marker)[1];
-  assert.match(automatic, /needs: \[chromium, worker, mobile-webkit\]/);
-  for (const value of [
-    "github.event_name == 'push'",
-    "github.ref == 'refs/heads/main'",
-    "github.event.repository.default_branch == 'main'",
-    "github.repository == 'rajeshlande/raas_paisa'",
-    "environment: production",
-    "group: cloudflare-deploy-production",
-    "cancel-in-progress: false",
-    "ref: ${{ github.sha }}",
-    "persist-credentials: false",
-    "contents: write",
-    "DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}",
-    "RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}",
-    "CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}",
-    "CLOUDFLARE_WORKER_TAG: ${{ vars.CLOUDFLARE_WORKER_TAG }}",
-    "CLOUDFLARE_BUILDS_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_READ_TOKEN }}",
-    "GITHUB_TOKEN: ${{ github.token }}",
-    "run: node tools/promote-cloudflare.mjs",
-    "run: node tools/promote-cloudflare.mjs --authorize",
-  ])
-    assert.ok(automatic.includes(value), `Missing handoff guard ${value}`);
-  const phases = automatic.split("      - name: ").slice(1);
-  assert.equal(
-    phases.length,
-    2,
-    "One authorization phase and one handoff phase required",
-  );
-  assert.ok(
-    phases[0].startsWith(
-      "Validate production authorization and release configuration\n",
-    ),
-  );
-  assert.ok(
-    phases[1].startsWith(
-      "Hand off approved SHA; wait for Cloudflare-side build and deployment\n",
-    ),
-  );
-  assert.match(
-    phases[0],
-    /run: node tools\/promote-cloudflare\.mjs --authorize\n/,
-  );
-  assert.match(phases[1], /run: node tools\/promote-cloudflare\.mjs\n/);
-  for (const phase of phases)
-    for (const binding of [
-      "DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}",
-      "RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}",
-      "CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}",
-      "CLOUDFLARE_WORKER_TAG: ${{ vars.CLOUDFLARE_WORKER_TAG }}",
-      "CLOUDFLARE_BUILDS_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_READ_TOKEN }}",
-      "GITHUB_TOKEN: ${{ github.token }}",
-    ])
-      assert.ok(phase.includes(binding), `Missing phase binding ${binding}`);
-  assert.doesNotMatch(
-    automatic,
-    /always\(\)|continue-on-error: true|npm ci|npm run build|npx|CLOUDFLARE_API_TOKEN/,
-  );
   assert.doesNotMatch(
     quality,
-    /deploy-production:|deploy:cloudflare|wrangler deploy(?! --dry-run)/,
+    /contents: write|environment:|secrets\.|vars\.|DEPLOYMENT_APPROVED|RELEASE_GATES_APPROVED|CLOUDFLARE_|GITHUB_READ_TOKEN|cloudflare-production|promote-cloudflare|cloudflare-native|cloudflare:deploy|opennextjs-cloudflare deploy/,
   );
-  assert.equal((quality.match(/contents: write/g) ?? []).length, 1);
-  assert.doesNotMatch(quality.split(marker)[0], /secrets\.|contents: write/);
+  assert.doesNotMatch(quality, /wrangler deploy(?! --dry-run)/);
+  const jobs = quality.slice(quality.indexOf("\njobs:\n") + 1);
+  assert.deepEqual(
+    [...jobs.matchAll(/^  ([a-z][a-z0-9-]*):/gm)].map((m) => m[1]),
+    ["chromium", "worker", "mobile-webkit"],
+    "GitHub must retain only the three non-publishing quality jobs",
+  );
+  assert.equal((quality.match(/persist-credentials: false/g) ?? []).length, 3);
+  for (const required of [
+    "npm run test:e2e",
+    "npm run test:backend:http",
+    "npm run test:performance",
+    "npm run build:cloudflare -- --env staging",
+    "wrangler deploy --dry-run --env staging",
+    "npm run test:worker:account",
+    "npm run test:mobile:webkit",
+  ])
+    assert.ok(quality.includes(required), `Missing quality check: ${required}`);
+}
+export function validateNativeScripts(pkg) {
+  assert.equal(pkg.scripts["build:cloudflare"], "opennextjs-cloudflare build");
+  assert.equal(
+    pkg.scripts["cloudflare:build"],
+    "opennextjs-cloudflare build --env production",
+  );
+  assert.equal(
+    pkg.scripts["cloudflare:deploy"],
+    "opennextjs-cloudflare deploy --env production",
+  );
+  assert.equal(
+    pkg.scripts["deploy:cloudflare"],
+    undefined,
+    "Do not restore the old alternate deploy helper",
+  );
+  assert.doesNotMatch(
+    JSON.stringify(pkg.scripts),
+    /cloudflare-native|cloudflare-release|promote-cloudflare|DEPLOYMENT_APPROVED|RELEASE_GATES_APPROVED|WORKERS_CI/,
+  );
+  assert.equal(
+    pkg.packageManager,
+    "npm@12.2.3",
+    "Keep the reviewed native build npm selection",
+  );
 }
 export async function checkDeployment(root = process.cwd()) {
   const text = await readFile(resolve(root, "wrangler.jsonc"), "utf8");
@@ -177,24 +154,15 @@ export async function checkDeployment(root = process.cwd()) {
     "utf8",
   );
   validateDeploymentWorkflows(quality);
-  await assert.rejects(access(resolve(root, "tools/deploy-cloudflare.mjs")), {
-    code: "ENOENT",
-  });
+  for (const file of [
+    "tools/deploy-cloudflare.mjs",
+    "tools/promote-cloudflare.mjs",
+    "tools/cloudflare-native.mjs",
+    "tools/cloudflare-release.mjs",
+  ])
+    await assert.rejects(access(resolve(root, file)), { code: "ENOENT" });
   const pkg = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
-  assert.equal(pkg.scripts["deploy:cloudflare"], undefined);
-  assert.equal(
-    pkg.scripts["cloudflare:build"],
-    "node tools/cloudflare-native.mjs build",
-  );
-  assert.equal(
-    pkg.scripts["cloudflare:deploy"],
-    "node tools/cloudflare-native.mjs deploy",
-  );
-  assert.equal(
-    pkg.packageManager,
-    "npm@11.21.3",
-    "Workers Builds must not use its older default npm",
-  );
+  validateNativeScripts(pkg);
   const headers = await readFile(resolve(root, "public/_headers"), "utf8");
   assert.match(headers, /\/_next\/static\/\*/);
   assert.match(headers, /immutable/);

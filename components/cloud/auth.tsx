@@ -133,7 +133,7 @@ export default function CloudAuth({
                   name="password"
                   type="password"
                   required
-                  minLength={12}
+                  minLength={mode === "login" ? 1 : 12}
                   maxLength={128}
                   autoComplete={
                     mode === "login" ? "current-password" : "new-password"
@@ -141,7 +141,9 @@ export default function CloudAuth({
                   aria-describedby="cloud-password-hint"
                 />
                 <small id="cloud-password-hint">
-                  Use 12–128 characters and a unique password for this account.
+                  {mode === "login"
+                    ? "Enter your existing account password."
+                    : "Use 12–128 characters and a unique password for this account."}
                 </small>
               </label>
             )}

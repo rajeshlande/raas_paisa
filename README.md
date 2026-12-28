@@ -4,11 +4,11 @@
 
 ## Deployment
 
-**Cloudflare Workers Builds is the sole publisher.** A main push runs GitHub quality checks and protected production approval; GitHub then advances the exact tested commit to `cloudflare-production`, which Cloudflare builds and deploys. GitHub upload jobs, manual staging/production workflows and the local deployment shortcut are removed. Follow the [one-time setup/cutover checklist](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline); hosted settings are not changed by a source update. No Pages migration or domain/runtime change.
+**Implemented source configuration (v0.19.10):** Cloudflare Workers Builds publishes directly from `main` using OpenNext. Custom promotion/native guards and GitHub production approvals/credentials are removed; all three GitHub quality jobs remain. Native deployment does **not** wait for post-push CI: configure required PR checks/protected main before enabling it. See the [deployment guide](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline) for the owner-operated dashboard cutover and required runtime values. No hosted setting or deployment was changed here; no Pages migration or domain/runtime change.
 
 ## Toolchain
 
-Use **Node 26.14.0** from `.node-version` before `npm ci`; all CI/deployment jobs read that pin. Reviewed install-script approvals are version-specific. See [toolchain warnings and troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).
+Use **Node 26.14.0** from `.node-version` with **npm 12.2.3** from `packageManager` before `npm ci`; GitHub selects/verifies the npm pin explicitly, and Cloudflare should select it from the manifest (verify its hosted install log). Reviewed install-script approvals are version-specific. See [toolchain warnings and troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).
 
 ## Documentation
 

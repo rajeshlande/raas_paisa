@@ -6,6 +6,43 @@
   },
   "releases": [
     {
+      "version": "0.19.11",
+      "date": "2026-12-28",
+      "sections": {
+        "Added": [],
+        "Changed": [
+          "Update the project npm pin from 11.21.3 to the registry latest stable 12.2.3, compatible with the approved Node 26.14.0 runtime. All three GitHub quality jobs install and verify the manifest npm version before npm ci; update the Cloudflare policy/docs and local setup commands. Retain exact dependency lock records, reviewed install-script approvals and the direct-main deployment architecture; no hosted settings or deployment changed."
+        ],
+        "Fixed": []
+      }
+    },
+    {
+      "version": "0.19.10",
+      "date": "2026-12-28",
+      "sections": {
+        "Added": [],
+        "Changed": [
+          "Replace the custom quality-approved release-branch promotion/native guard lane with Cloudflare-native main builds using explicit production OpenNext build/deploy aliases. Retain all three read-only GitHub quality jobs, but no post-push approval wait or custom build/read-token requirements. Document protected-main/required-PR-check prerequisites, runtime settings and owner-operated dashboard cutover; no hosted operations performed."
+        ],
+        "Fixed": [
+          "Allow existing nonempty login passwords of 1–128 characters without trimming so the authentication provider decides credential validity. Keep signup/reset at 12–128 characters with clear password validation/help text instead of raw minimum-length errors; add policy, HTTP and phone/desktop browser regressions using synthetic local Auth only."
+        ]
+      }
+    },
+    {
+      "version": "0.19.9",
+      "date": "2026-12-28",
+      "sections": {
+        "Added": [],
+        "Changed": [
+          "Rewrite the deployment guide from scratch using the inspected myClinic Workers approach, adapted to this application's OpenNext server routes rather than copying its Vite static assets. Document the proposed simple GitHub-main-to-Cloudflare setup, exact build/deploy commands, two Supabase runtime values plus APP_ORIGIN, tooling, verification and troubleshooting."
+        ],
+        "Fixed": [
+          "Clearly distinguish the documented replacement from the still-implemented v0.19.8 quality-gated release-branch workflow and native guards. Explain the prerequisite policy/source changes and why custom read tokens remain required until that separate implementation is retired. No pipeline, auth, runtime, SQL, dependency-version, hosted-setting or domain change."
+        ]
+      }
+    },
+    {
       "version": "0.19.8",
       "date": "2026-12-28",
       "sections": {
@@ -132,7 +169,7 @@
         "Added": [
           "Account-only interest-free lending and borrowing for friends/family/others: positive INR loans, optional due dates and notes, bounded direction/status/person searches, separate receivable/payable/overdue totals and partial repayment history. No transaction or net-worth effects, contact access, messages, interest or automatic local-data import.",
           "Guarded personal-loan create/edit/delete and repayment/void actions with exact integer paise, stable per-draft UUIDs, expected revisions, explicit saved-state review after failed/uncertain writes, retained void history and no offline queue. Lazy account UI keeps the existing phone bottom navigation and protects in-memory forms through Back/Cancel, pending-save and update guards.",
-          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1\u20134 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
+          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1–4 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
         ],
         "Changed": [
           "Add reviewed additive lending RPC TypeScript signatures without fabricating regenerated Supabase output. Require the new schema objects on future local-stack type generation; generated database.types.ts stays unchanged until a real local stack is available.",
@@ -634,7 +671,7 @@
       "sections": {
         "Added": [
           "Light, Dark and System appearance preferences, saved on the device and available offline.",
-          "Version information and release notes in Settings \u2192 About.",
+          "Version information and release notes in Settings → About.",
           "Validated semantic-version release tooling and a maintained changelog."
         ],
         "Changed": [

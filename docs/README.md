@@ -4,7 +4,7 @@ All main project guides and phase notes live in this folder. Run shell commands 
 
 ## Setup and operations
 
-- [Deployment](DEPLOYMENT.md) — [quick setup](DEPLOYMENT.md#quick-setup-single-deployment-pipeline) for Cloudflare-only publishing after GitHub quality/approval, release-branch cutover, exact credential locations and fail-closed native guards.
+- [Deployment](DEPLOYMENT.md) — implemented direct-main Workers/OpenNext source configuration, no custom promotion/build-guard secrets; retained quality CI, required runtime values and owner-operated dashboard/protection cutover.
 - [Backend](BACKEND.md) — architecture, account/API boundaries and backend activation.
 - [Database](../supabase/README.md) — canonical SQL, schema checks and database-specific instructions.
 - [Releasing](RELEASING.md) — version governance and controlled release commands.

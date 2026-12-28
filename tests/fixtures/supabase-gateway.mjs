@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 const users = [
   ["11111111-1111-4111-8111-111111111111", "alpha@example.test", "Alpha"],
   ["22222222-2222-4222-8222-222222222222", "beta@example.test", "Beta"],
+  ["33333333-3333-4333-8333-333333333333", "legacy@example.test", "Legacy"],
 ].map(([id, email, name]) => ({
   id,
   email,
@@ -72,11 +73,18 @@ http
       }
       if (url.pathname === "/auth/v1/token") {
         let selected;
-        if (
-          url.searchParams.get("grant_type") === "password" &&
-          data.password === "correct-horse-one"
-        )
-          selected = users.find((u) => u.email === data.email);
+        if (url.searchParams.get("grant_type") === "password") {
+          const candidate = users.find((u) => u.email === data.email);
+          // Synthetic legacy credential: intentionally <12 and whitespace-sensitive.
+          if (
+            candidate &&
+            data.password ===
+              (candidate.email === "legacy@example.test"
+                ? " old-pass "
+                : "correct-horse-one")
+          )
+            selected = candidate;
+        }
         if (url.searchParams.get("grant_type") === "refresh_token")
           selected = users.find(
             (u) => `fixture-${u.id}` === data.refresh_token,
