@@ -37,7 +37,7 @@ This is shell syntax for Bash/Git Bash; PowerShell uses `$env:SPECIFY_FEATURE_DI
 
 ## Reproduce local checks
 
-Use the project Node22 version, `npm ci`, and install the browser engines. Tests expect an **unconfigured** production Next server on port3000, not a real account project.
+Use the project Node26.14.0 pin in `.node-version`, `npm ci`, and install the browser engines. Tests expect an **unconfigured** production Next server on port3000, not a real account project.
 
 ```sh
 npx playwright install --with-deps chromium webkit

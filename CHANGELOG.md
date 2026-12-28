@@ -11,6 +11,18 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.6] — 2026-12-28
+
+### Changed
+
+- Move the project pin, package/lock engines and all existing version-file-based CI/deployment jobs to owner-approved Node 26.14.0; retain quality, source-revision and protected production gates.
+- Record exact-version npm install-script approvals for locked esbuild and workerd after reviewing their platform binary installers; add toolchain regression checks and document intentionally retained upstream warnings.
+- Replace deprecated Node 20 GitHub action releases with reviewed immutable v6 checkout/setup-node/upload-artifact revisions using Node 24 internally; keep the application runtime pinned separately to Node 26 and retain artifact/permission/deployment safeguards.
+
+### Fixed
+
+- Set explicit config-relative Turbopack and output-tracing roots so unrelated ancestor lockfiles do not select the application workspace; preserve the isolated retained-demo fixture dependency root.
+
 ## [0.19.5] — 2026-12-28
 
 ### Added

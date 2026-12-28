@@ -49,7 +49,7 @@ The schema file and every applied payload remain immutable. No new SQL revision,
 
 ## Repeat the disposable verification
 
-Prerequisites: project dependencies, Node 22, a **local Unix-socket Docker engine**, PostgreSQL client tools (`psql`, `pg_dump`), sufficient disk/memory, and the production build. This environment required installing Docker engine/CLI and PostgreSQL client packages. Those sandbox system packages, cached images, runtime processes and volumes are not persistent project deliverables.
+Prerequisites for a new run: project dependencies, the current `.node-version` pin (Node 26.14.0 since v0.19.6; historical results below retain their original runtime), a **local Unix-socket Docker engine**, PostgreSQL client tools (`psql`, `pg_dump`), sufficient disk/memory, and the production build. This environment required installing Docker engine/CLI and PostgreSQL client packages. Those sandbox system packages, cached images, runtime processes and volumes are not persistent project deliverables.
 
 From the project root, with a functioning local Docker daemon and **no existing `raas_paisa` stack**:
 

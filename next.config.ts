@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
+import path from "node:path";
+// Resolve from this config, not cwd or an unrelated ancestor lockfile.
+const projectRoot = path.resolve(__dirname);
 const config: NextConfig = {
+  turbopack: { root: projectRoot },
+  outputFileTracingRoot: projectRoot,
   allowedDevOrigins: ["*.e2b.app"],
   poweredByHeader: false,
   async headers() {

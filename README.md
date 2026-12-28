@@ -2,6 +2,10 @@
 
 **Current entry flow:** `/` opens the real account workspace (or its sign-in/setup gate). Legacy `/login`, `/signup`, `/forgot-password` and `/dashboard` URLs redirect to `/account` routes. Demo login/exploration entry points are removed; old browser-local records remain untouched and are not automatically imported. Supabase runtime settings are still required. See [account entry scope](docs/specs/011-real-account-entry/spec.md).
 
+## Toolchain
+
+Use **Node 26.14.0** from `.node-version` before `npm ci`; all CI/deployment jobs read that pin. Reviewed install-script approvals are version-specific. See [toolchain warnings and troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).
+
 ## Documentation
 
 All project guides and phase notes are organized in **[docs/](docs/README.md)**. Start with the index for setup, deployment, backend, roadmap, status and verification guidance. Root Markdown is limited to this overview, maintenance rules, security policy and the generated changelog; database-local READMEs remain beside their SQL files.
@@ -74,7 +78,7 @@ Seed data is illustrative, principally November/December 2026. Select another re
 | OpenNext Cloudflare adapter | 1.21.0, configuration provided                               |
 | UI                          | Radix Dialog/Slot, local Button/Dialog, Lucide icons, Sonner |
 
-Dependency lockfile records exact installed versions. The initial install reported **four moderate advisories**, not remediated by forced upgrades. Review before production. Node 22.24.0 is the tested runtime (`.node-version`); bundled dependencies require at least Node 22.19.
+Dependency lockfile records exact installed versions. Earlier advisory counts are historical, not a current security certification; review current audit results before production. Use Node **26.14.0** (`.node-version`), now shared by local setup and CI. See the deployment guide for exact-version install-script approvals and intentionally retained upstream deprecations.
 
 ## Local commands
 

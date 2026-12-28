@@ -83,7 +83,7 @@ Do not enable a CDN **Cache Everything** rule on `/account`, `/account/*` or `/a
 
 ## 3. Verify locally before enabling deployment
 
-Prerequisites: the Node version in `.node-version` (package accepts Node 22.19+ within 22), npm dependencies and Chromium for browser tests.
+Prerequisites: **Node 26.14.0**, pinned in `.node-version` and used by all CI/deployment jobs (package accepts Node 26.14+ within 26), npm dependencies and Chromium for browser tests.
 
 ```sh
 npm ci
@@ -173,3 +173,24 @@ No credentials or approval variables were enabled and no hosted deployment comma
 - [OpenNext existing-app setup](https://opennext.js.org/cloudflare/get-started)
 
 These references informed the prepared configuration, not permission to change a provider account. Local verification evidence is in `reports/github-readiness/verification.json` and accompanying logs. No remote CI run, repository push, Supabase hosted migration, Cloudflare account setup, deployment or full P8 completion is claimed.
+
+
+## Toolchain warnings and troubleshooting
+
+v0.19.6 moves the project and every existing `setup-node` job to **Node 26.14.0** through `.node-version`; package/lock engines now accept `>=26.14.0 <27`. Use `node --version` before installing. Earlier Node 22 records elsewhere or in historical reviews remain evidence of those earlier executions, not current setup instructions.
+
+| Message in the owner's v0.19.5 Windows log | Cause and resolution |
+| --- | --- |
+| `EBADENGINE`, required Node 22/current Node 26 | Fixed by the explicitly approved Node 26 migration. Do not set `engine-strict=false` to hide a mismatch. |
+| Install scripts not covered by `allowScripts` | v0.19.6 approves **only** `esbuild@0.28.2` and `workerd@1.20261208.1`. Their locked postinstall scripts select/install and validate platform binaries; if optional binaries are missing they can use npm/registry download fallbacks. These scripts execute code, so this is a deliberate narrow trust decision, not a claim that dependencies are harmless. No `--all`, wildcard approval, disable-security setting or blanket script suppression was added. Future versions need fresh review; the toolchain test detects stale approvals. |
+| Next ignored a lockfile above the Git checkout | Explicit Turbopack and output-tracing roots now resolve from `next.config.ts`, not the current working directory or ancestor lockfiles. **Do not delete** an unrelated `C:\Users\Rajesh\package-lock.json`. The retained test-only fixture explicitly shares the parent root for its dependency symlink. |
+| `middleware` convention deprecated; use `proxy` | Intentionally remains visible. The locked `@opennextjs/cloudflare@1.21.0` labels Node middleware experimental/not officially maintained, whereas the tested account refresh remains in compiled Edge middleware. Do not run the suggested canary codemod or rename this authentication boundary solely to remove the warning. Revisit after supported adapter migration and account/Worker acceptance. |
+| GitHub warns actions target deprecated Node 20 | Official checkout/setup-node/upload-artifact actions now use reviewed v6 commit pins (their own runtime is Node 24). This is separate from the application Node 26 pin. No forced-runtime or insecure-node override was added. |
+| `node-domexception@1.0.0` deprecated | Remains a transitive development-tool warning: `wrangler → cloudflare@5.2.0 → formdata-node@4.4.1 → node-domexception@1.0.0`. No application import was added. Do not force an untested major override, edit the lockfile's deprecation metadata or silence all npm warnings. Review upstream-compatible updates separately. |
+| npm funding notice / zero vulnerabilities | Informational at that install, not a failing check or a security certification. |
+
+With the bundled npm used for this patch, `npm install-scripts ls` should report no unreviewed install scripts after `npm ci`. Policy keys are exact versions, and the lockfile retains resolved URLs/integrities. This setting is npm-version-dependent; it is not an independent package sandbox or a replacement for lockfile/release review. Normal installation still requires network access to configured registries and may execute the two approved binary installers.
+
+`npm ci`, the production build and the local Worker bundle/smokes must pass before treating this migration as verified. A local Next build alone does not exercise the Workerd runtime. No warning cleanup approves hosted activation, skips quality jobs, changes protected environments or runs hosted SQL. P8 status remains solely in the implementation tracker.
+
+Action revisions reviewed for this patch: [checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803), [setup-node](https://github.com/actions/setup-node/commit/249970729cb0ef3589644e2896645e5dc5ba9c38), [upload-artifact](https://github.com/actions/upload-artifact/commit/b7c566a772e6b6bfb58ed0dc250532a479d7789f). Their exact `action.yml` files declare Node 24. Keep future action updates owner-reviewed; pinning does not certify all upstream code. Hosted Ubuntu runners, existing cache inputs, artifact retention and read-only permissions are retained.

@@ -6,6 +6,21 @@
   },
   "releases": [
     {
+      "version": "0.19.6",
+      "date": "2026-12-28",
+      "sections": {
+        "Added": [],
+        "Changed": [
+          "Move the project pin, package/lock engines and all existing version-file-based CI/deployment jobs to owner-approved Node 26.14.0; retain quality, source-revision and protected production gates.",
+          "Record exact-version npm install-script approvals for locked esbuild and workerd after reviewing their platform binary installers; add toolchain regression checks and document intentionally retained upstream warnings.",
+          "Replace deprecated Node 20 GitHub action releases with reviewed immutable v6 checkout/setup-node/upload-artifact revisions using Node 24 internally; keep the application runtime pinned separately to Node 26 and retain artifact/permission/deployment safeguards."
+        ],
+        "Fixed": [
+          "Set explicit config-relative Turbopack and output-tracing roots so unrelated ancestor lockfiles do not select the application workspace; preserve the isolated retained-demo fixture dependency root."
+        ]
+      }
+    },
+    {
       "version": "0.19.5",
       "date": "2026-12-28",
       "sections": {
@@ -87,7 +102,7 @@
         "Added": [
           "Account-only interest-free lending and borrowing for friends/family/others: positive INR loans, optional due dates and notes, bounded direction/status/person searches, separate receivable/payable/overdue totals and partial repayment history. No transaction or net-worth effects, contact access, messages, interest or automatic local-data import.",
           "Guarded personal-loan create/edit/delete and repayment/void actions with exact integer paise, stable per-draft UUIDs, expected revisions, explicit saved-state review after failed/uncertain writes, retained void history and no offline queue. Lazy account UI keeps the existing phone bottom navigation and protects in-memory forms through Back/Cancel, pending-save and update guards.",
-          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1–4 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
+          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1\u20134 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
         ],
         "Changed": [
           "Add reviewed additive lending RPC TypeScript signatures without fabricating regenerated Supabase output. Require the new schema objects on future local-stack type generation; generated database.types.ts stays unchanged until a real local stack is available.",
@@ -589,7 +604,7 @@
       "sections": {
         "Added": [
           "Light, Dark and System appearance preferences, saved on the device and available offline.",
-          "Version information and release notes in Settings → About.",
+          "Version information and release notes in Settings \u2192 About.",
           "Validated semantic-version release tooling and a maintained changelog."
         ],
         "Changed": [

@@ -54,8 +54,8 @@ const fixtureConfig = path.join(target, "next.config.ts");
 await writeFile(
   fixtureConfig,
   (await readFile(fixtureConfig, "utf8")).replace(
-    "const config: NextConfig = {",
-    `const config: NextConfig = { outputFileTracingRoot: ${JSON.stringify(root)}, turbopack: {root: ${JSON.stringify(root)}},`,
+    "const projectRoot = path.resolve(__dirname);",
+    `const projectRoot = ${JSON.stringify(root)};`,
   ),
 );
 const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };

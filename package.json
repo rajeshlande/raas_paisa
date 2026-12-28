@@ -1,6 +1,6 @@
 {
   "name": "raas_paisa",
-  "version": "0.19.5",
+  "version": "0.19.6",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
@@ -37,7 +37,8 @@
     "test:build-safety": "node --test tools/tests/build-safety.test.mjs",
     "test:worker:account": "node tools/test-worker-account.mjs",
     "test:pwa-build": "node --test tools/tests/pwa-build.test.mjs",
-    "test:colour-themes": "node --test tools/tests/colour-themes.test.mjs"
+    "test:colour-themes": "node --test tools/tests/colour-themes.test.mjs",
+    "test:toolchain": "node --test tools/tests/toolchain.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
@@ -77,11 +78,15 @@
     "wrangler": "latest"
   },
   "engines": {
-    "node": ">=22.19.0 <23"
+    "node": ">=26.14.0 <27"
   },
   "overrides": {
     "@node-minify/terser": {
       "terser": "5.51.4"
     }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261208.1": true
   }
 }
