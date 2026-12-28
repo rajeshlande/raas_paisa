@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
@@ -63,67 +63,84 @@ export function validateWorkerConfig(config) {
     hostedVerified: false,
   };
 }
-export function validateDeploymentWorkflows(workflow, quality) {
-  assert.match(workflow, /workflow_dispatch:/);
-  assert.doesNotMatch(
-    workflow,
-    /^\s+(?:push|pull_request|pull_request_target):/m,
-  );
-  assert.match(workflow, /needs: \[authorize, quality\]/);
-  assert.match(workflow, /contents: read/);
-  assert.match(workflow, /environment: \$\{\{ inputs.target \}\}/);
-  for (const text of [
-    "DEPLOYMENT_APPROVED",
-    "RELEASE_GATES_APPROVED",
-    "CLOUDFLARE_API_TOKEN",
-    "CLOUDFLARE_ACCOUNT_ID",
-    "github.event.repository.default_branch",
-  ])
-    assert.ok(workflow.includes(text), `Missing deployment guard ${text}`);
-  assert.match(workflow, /ref: \$\{\{ github\.sha \}\}/);
-  assert.match(workflow, /group: cloudflare-deploy-\$\{\{ inputs.target \}\}/);
-  assert.match(quality, /^on:\n  push:/m);
+export function validateDeploymentWorkflows(quality) {
+  assert.match(quality, /^on:\n  push:\n    branches: \[main\]/m);
   assert.match(quality, /^  pull_request:/m);
-  assert.match(quality, /^  workflow_call:/m);
+  assert.doesNotMatch(
+    quality,
+    /workflow_dispatch:|workflow_call:|pull_request_target:/,
+  );
   assert.match(quality, /permissions:\n  contents: read/);
-  assert.doesNotMatch(quality, /pull_request_target:/);
-  const marker = "\n  deploy-production:\n";
+  const marker = "\n  promote-production:\n";
   assert.equal(
     quality.split(marker).length,
     2,
-    "Exactly one automatic production job is required",
+    "One production handoff job required",
   );
   const automatic = quality.split(marker)[1];
   assert.match(automatic, /needs: \[chromium, worker, mobile-webkit\]/);
-  assert.ok(automatic.includes("github.event_name == 'push'"));
-  assert.ok(automatic.includes("github.ref == 'refs/heads/main'"));
+  for (const value of [
+    "github.event_name == 'push'",
+    "github.ref == 'refs/heads/main'",
+    "github.event.repository.default_branch == 'main'",
+    "github.repository == 'rajeshlande/raas_paisa'",
+    "environment: production",
+    "group: cloudflare-deploy-production",
+    "cancel-in-progress: false",
+    "ref: ${{ github.sha }}",
+    "persist-credentials: false",
+    "contents: write",
+    "DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}",
+    "RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}",
+    "CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}",
+    "CLOUDFLARE_WORKER_TAG: ${{ vars.CLOUDFLARE_WORKER_TAG }}",
+    "CLOUDFLARE_BUILDS_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_READ_TOKEN }}",
+    "GITHUB_TOKEN: ${{ github.token }}",
+    "run: node tools/promote-cloudflare.mjs",
+    "run: node tools/promote-cloudflare.mjs --authorize",
+  ])
+    assert.ok(automatic.includes(value), `Missing handoff guard ${value}`);
+  const phases = automatic.split("      - name: ").slice(1);
+  assert.equal(
+    phases.length,
+    2,
+    "One authorization phase and one handoff phase required",
+  );
   assert.ok(
-    automatic.includes("github.event.repository.default_branch == 'main'"),
+    phases[0].startsWith(
+      "Validate production authorization and release configuration\n",
+    ),
   );
-  assert.match(automatic, /environment: production/);
-  assert.match(automatic, /persist-credentials: false/);
-  assert.match(automatic, /group: cloudflare-deploy-production/);
-  assert.match(automatic, /cancel-in-progress: false/);
-  assert.match(automatic, /ref: \$\{\{ github\.sha \}\}/);
+  assert.ok(
+    phases[1].startsWith(
+      "Hand off approved SHA; wait for Cloudflare-side build and deployment\n",
+    ),
+  );
   assert.match(
-    automatic,
-    /npm run deploy:cloudflare -- --env production --confirm/,
+    phases[0],
+    /run: node tools\/promote-cloudflare\.mjs --authorize\n/,
   );
-  assert.doesNotMatch(automatic, /always\(\)|continue-on-error: true/);
-  for (const content of [workflow, automatic])
-    for (const required of [
-      "DEPLOY_SOURCE_SHA: ${{ github.sha }}",
-      "DEPLOY_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}",
-      "GH_TOKEN: ${{ github.token }}",
+  assert.match(phases[1], /run: node tools\/promote-cloudflare\.mjs\n/);
+  for (const phase of phases)
+    for (const binding of [
       "DEPLOYMENT_APPROVED: ${{ vars.DEPLOYMENT_APPROVED }}",
       "RELEASE_GATES_APPROVED: ${{ vars.RELEASE_GATES_APPROVED }}",
-      "CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}",
       "CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}",
+      "CLOUDFLARE_WORKER_TAG: ${{ vars.CLOUDFLARE_WORKER_TAG }}",
+      "CLOUDFLARE_BUILDS_READ_TOKEN: ${{ secrets.CLOUDFLARE_BUILDS_READ_TOKEN }}",
+      "GITHUB_TOKEN: ${{ github.token }}",
     ])
-      assert.ok(
-        content.includes(required),
-        `Missing deployment guard ${required}`,
-      );
+      assert.ok(phase.includes(binding), `Missing phase binding ${binding}`);
+  assert.doesNotMatch(
+    automatic,
+    /always\(\)|continue-on-error: true|npm ci|npm run build|npx|CLOUDFLARE_API_TOKEN/,
+  );
+  assert.doesNotMatch(
+    quality,
+    /deploy-production:|deploy:cloudflare|wrangler deploy(?! --dry-run)/,
+  );
+  assert.equal((quality.match(/contents: write/g) ?? []).length, 1);
+  assert.doesNotMatch(quality.split(marker)[0], /secrets\.|contents: write/);
 }
 export async function checkDeployment(root = process.cwd()) {
   const text = await readFile(resolve(root, "wrangler.jsonc"), "utf8");
@@ -147,15 +164,37 @@ export async function checkDeployment(root = process.cwd()) {
       ignore.split("\n").includes(pattern),
       `Missing ignore rule: ${pattern}`,
     );
-  const workflow = await readFile(
-    resolve(root, ".github/workflows/deploy.yml"),
-    "utf8",
+  const workflowFiles = (
+    await readdir(resolve(root, ".github/workflows"))
+  ).sort();
+  assert.deepEqual(
+    workflowFiles,
+    ["quality.yml"],
+    "Remove competing/manual publisher workflows",
   );
   const quality = await readFile(
     resolve(root, ".github/workflows/quality.yml"),
     "utf8",
   );
-  validateDeploymentWorkflows(workflow, quality);
+  validateDeploymentWorkflows(quality);
+  await assert.rejects(access(resolve(root, "tools/deploy-cloudflare.mjs")), {
+    code: "ENOENT",
+  });
+  const pkg = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
+  assert.equal(pkg.scripts["deploy:cloudflare"], undefined);
+  assert.equal(
+    pkg.scripts["cloudflare:build"],
+    "node tools/cloudflare-native.mjs build",
+  );
+  assert.equal(
+    pkg.scripts["cloudflare:deploy"],
+    "node tools/cloudflare-native.mjs deploy",
+  );
+  assert.equal(
+    pkg.packageManager,
+    "npm@11.21.3",
+    "Workers Builds must not use its older default npm",
+  );
   const headers = await readFile(resolve(root, "public/_headers"), "utf8");
   assert.match(headers, /\/_next\/static\/\*/);
   assert.match(headers, /immutable/);

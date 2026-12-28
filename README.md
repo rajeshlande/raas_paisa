@@ -4,7 +4,7 @@
 
 ## Deployment
 
-Keep **Cloudflare Workers + quality-gated GitHub Actions**, not a separate Pages export or competing Cloudflare-native Git publisher. Follow the [single-pipeline setup checklist](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline) for exact environment variable/secret locations, runtime setup and the guarded manual fallback.
+**Cloudflare Workers Builds is the sole publisher.** A main push runs GitHub quality checks and protected production approval; GitHub then advances the exact tested commit to `cloudflare-production`, which Cloudflare builds and deploys. GitHub upload jobs, manual staging/production workflows and the local deployment shortcut are removed. Follow the [one-time setup/cutover checklist](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline); hosted settings are not changed by a source update. No Pages migration or domain/runtime change.
 
 ## Toolchain
 

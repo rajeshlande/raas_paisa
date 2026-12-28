@@ -140,7 +140,7 @@ npm run test:worker                # refuses configured environment/secret files
 npm run release:verify
 ```
 
-Do **not** remove `--dry-run` or substitute `deploy:cloudflare` as part of this local review. Read the Worker smoke guard before use. Real-stack/type-generation commands require the separately reviewed local-stack prerequisites and are intentionally absent from this runnable checklist.
+Do **not** remove `--dry-run` or substitute a hosted deployment as part of this local review. The old `deploy:cloudflare` shortcut is removed in v0.19.8; see the current [deployment guide](DEPLOYMENT.md). Read the Worker smoke guard before use. Real-stack/type-generation commands require the separately reviewed local-stack prerequisites and are intentionally absent from this runnable checklist.
 
 ## Evidence locations
 

@@ -7,21 +7,10 @@ import {
   validateWorkerConfig,
   checkDeployment,
 } from "../check-deployment.mjs";
-import {
-  deploymentRequest,
-  sourceRevisionRequest,
-  assertSourceRevision,
-} from "../deploy-cloudflare.mjs";
 const config = ts.parseConfigFileTextToJson(
   "wrangler.jsonc",
   await readFile("wrangler.jsonc", "utf8"),
 ).config;
-// Synthetic strings for pure validation only; never passed to a provider.
-const env = {
-  DEPLOYMENT_APPROVED: "true",
-  CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
-  CLOUDFLARE_API_TOKEN: "synthetic-unit-test-only",
-};
 test("repository deployment policy passes for current files", async () => {
   assert.equal((await checkDeployment()).hostedVerified, false);
 });
@@ -51,48 +40,6 @@ test("runtime account settings cannot be committed in Wrangler vars", () => {
   c.env.staging.vars = { SUPABASE_PUBLISHABLE_KEY: "not-allowed-here" };
   assert.throws(() => validateWorkerConfig(c));
 });
-test("deployment has no implicit target and rejects unknown flags", () => {
-  for (const args of [
-    [],
-    ["--confirm"],
-    ["--env", "production"],
-    ["--env", "other", "--confirm"],
-    ["--env", "staging", "--confirm", "--remote"],
-  ])
-    assert.throws(() => deploymentRequest(args, env));
-});
-test("deployment requires explicit owner approval and credentials", () => {
-  for (const key of [
-    "DEPLOYMENT_APPROVED",
-    "CLOUDFLARE_ACCOUNT_ID",
-    "CLOUDFLARE_API_TOKEN",
-  ]) {
-    const e = { ...env };
-    delete e[key];
-    assert.throws(() =>
-      deploymentRequest(["--env", "staging", "--confirm"], e),
-    );
-  }
-});
-test("staging preflight accepts explicit approval without certifying production", () => {
-  assert.equal(
-    deploymentRequest(["--env", "staging", "--confirm"], env),
-    "staging",
-  );
-});
-test("production additionally requires owner-reviewed release gates", () => {
-  assert.throws(() =>
-    deploymentRequest(["--env", "production", "--confirm"], env),
-  );
-  assert.equal(
-    deploymentRequest(["--env", "production", "--confirm"], {
-      ...env,
-      RELEASE_GATES_APPROVED: "true",
-    }),
-    "production",
-  );
-});
-
 test("generated reports stay outside Git while CI retains downloadable artifacts", async () => {
   const ignore = await readFile(".gitignore", "utf8"),
     workflow = await readFile(".github/workflows/quality.yml", "utf8");
@@ -136,59 +83,11 @@ test("dependency updates stay manual without scheduled Dependabot configuration"
   assert.match(policy, /Keep vulnerability alerts available for manual review/);
 });
 
-test("CI source revision cannot be omitted, malformed or unbound to its repository", () => {
-  const source = {
-    GITHUB_ACTIONS: "true",
-    DEPLOY_SOURCE_SHA: "a".repeat(40),
-    GITHUB_REPOSITORY: "owner/project",
-    DEPLOY_DEFAULT_BRANCH: "main",
-    GH_TOKEN: "synthetic-read-only-test",
-  };
-  const valid = sourceRevisionRequest(source);
-  assert.equal(valid.sha, source.DEPLOY_SOURCE_SHA);
-  for (const key of [
-    "DEPLOY_SOURCE_SHA",
-    "GITHUB_REPOSITORY",
-    "DEPLOY_DEFAULT_BRANCH",
-    "GH_TOKEN",
-  ]) {
-    const bad = { ...source };
-    delete bad[key];
-    assert.throws(() => sourceRevisionRequest(bad));
-  }
-  for (const branch of [
-    "../main",
-    "main//other",
-    "main/",
-    "-main",
-    "main\nother",
-  ])
-    assert.throws(() =>
-      sourceRevisionRequest({ ...source, DEPLOY_DEFAULT_BRANCH: branch }),
-    );
-  assert.equal(sourceRevisionRequest({}), null);
-});
-test("deployment source must match both local checkout and current default branch", () => {
-  const source = { sha: "a".repeat(40) };
-  assert.doesNotThrow(() =>
-    assertSourceRevision(source, source.sha, source.sha),
-  );
-  assert.throws(
-    () => assertSourceRevision(source, "b".repeat(40), source.sha),
-    /Checkout differs/,
-  );
-  assert.throws(
-    () => assertSourceRevision(source, source.sha, "b".repeat(40)),
-    /advanced/,
-  );
-  assert.throws(() => assertSourceRevision(source, source.sha, ""));
-});
-test("automatic deployment policy rejects missing gates, PR triggers and unpinned source", async () => {
-  const manual = await readFile(".github/workflows/deploy.yml", "utf8");
+test("only the quality-gated main handoff exists, without GitHub builds/uploads or credentials", async () => {
   const quality = await readFile(".github/workflows/quality.yml", "utf8");
-  assert.doesNotThrow(() => validateDeploymentWorkflows(manual, quality));
+  assert.doesNotThrow(() => validateDeploymentWorkflows(quality));
   for (const [from, to] of [
-    ["  push:", "  workflow_dispatch:"],
+    ["branches: [main]", "branches: ['**']"],
     ["needs: [chromium, worker, mobile-webkit]", "needs: [worker]"],
     ["github.event_name == 'push'", "github.event_name == 'pull_request'"],
     ["github.ref == 'refs/heads/main'", "true"],
@@ -196,72 +95,15 @@ test("automatic deployment policy rejects missing gates, PR triggers and unpinne
     ["ref: ${{ github.sha }}", "ref: main"],
     ["cancel-in-progress: false", "cancel-in-progress: true"],
     ["RELEASE_GATES_APPROVED:", "REMOVED_APPROVAL:"],
-    ["DEPLOY_SOURCE_SHA:", "REMOVED_SHA:"],
+    ["run: node tools/promote-cloudflare.mjs", "run: npm ci"],
+    ["contents: write", "contents: read"],
   ]) {
-    assert.ok(quality.includes(from), from);
-    assert.throws(
-      () => validateDeploymentWorkflows(manual, quality.replace(from, to)),
-      from,
-    );
+    assert.ok(quality.includes(from));
+    assert.throws(() => validateDeploymentWorkflows(quality.replace(from, to)));
   }
-});
-
-test("all missing production settings are reported together without echoing supplied values", () => {
-  const supplied = "synthetic-invalid-account-never-log";
-  assert.throws(
-    () =>
-      deploymentRequest(["--env", "production", "--confirm"], {
-        CLOUDFLARE_ACCOUNT_ID: supplied,
-      }),
-    (error) => {
-      for (const name of [
-        "DEPLOYMENT_APPROVED",
-        "RELEASE_GATES_APPROVED",
-        "CLOUDFLARE_ACCOUNT_ID",
-        "CLOUDFLARE_API_TOKEN",
-      ])
-        assert.ok(error.message.includes(name), name);
-      assert.ok(error.message.includes("GitHub"));
-      assert.ok(!error.message.includes(supplied));
-      return true;
-    },
-  );
-});
-
-test("malformed provider tokens fail safely instead of becoming request header values", () => {
-  for (const token of [
-    " ",
-    "synthetic-token\nsecond-line",
-    "synthetic-token\rsecond-line",
-    "synthetic-token\t",
-    "Bearer synthetic-token",
-    '"synthetic-token"',
-    '{"token":"synthetic-token"}',
-    "synthetic-\u0000-token",
-    "synthetic-\u007f-token",
-    "synthetic-\u0100-token",
-  ]) {
-    assert.throws(
-      () =>
-        deploymentRequest(["--env", "staging", "--confirm"], {
-          ...env,
-          CLOUDFLARE_API_TOKEN: token,
-        }),
-      (error) => {
-        assert.ok(error.message.includes("CLOUDFLARE_API_TOKEN"));
-        if (token.trim()) assert.ok(!error.message.includes(token));
-        return true;
-      },
-    );
-  }
-});
-
-test("single-line token syntax permits common token characters without certifying provider validity", () => {
-  assert.equal(
-    deploymentRequest(["--env", "staging", "--confirm"], {
-      ...env,
-      CLOUDFLARE_API_TOKEN: "synthetic.not-real_~+/=-token",
-    }),
-    "staging",
-  );
+  for (const file of [
+    ".github/workflows/deploy.yml",
+    "tools/deploy-cloudflare.mjs",
+  ])
+    await assert.rejects(access(file), { code: "ENOENT" });
 });

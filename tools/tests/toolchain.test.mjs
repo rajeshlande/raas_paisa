@@ -44,9 +44,9 @@ test("project and lock engines agree with the owner-approved Node 26 pin", async
   assert.equal(lock.packages[""].engines.node, pkg.engines.node);
 });
 
-test("all quality and deployment setup-node steps consume the single runtime pin", async () => {
+test("all quality and promotion setup-node steps consume the single runtime pin", async () => {
   let count = 0;
-  for (const file of ["quality.yml", "deploy.yml"]) {
+  for (const file of ["quality.yml"]) {
     const source = await read(`.github/workflows/${file}`);
     const steps = source.split(/- uses: actions\/setup-node@/).slice(1);
     assert.ok(steps.length > 0);
@@ -57,7 +57,7 @@ test("all quality and deployment setup-node steps consume the single runtime pin
       count++;
     }
   }
-  assert.equal(count, 5);
+  assert.equal(count, 4);
 });
 
 test("install-script approvals cover only the two exact reviewed locked versions", async () => {
@@ -159,7 +159,7 @@ test("official action revisions use reviewed v6 pins rather than deprecated Node
     "upload-artifact": "b7c566a772e6b6bfb58ed0dc250532a479d7789f",
   };
   let count = 0;
-  for (const file of ["quality.yml", "deploy.yml"]) {
+  for (const file of ["quality.yml"]) {
     const source = await read(`.github/workflows/${file}`);
     for (const match of source.matchAll(
       /uses: actions\/(checkout|setup-node|upload-artifact)@([^\s]+)/g,
@@ -172,5 +172,5 @@ test("official action revisions use reviewed v6 pins rather than deprecated Node
       /FORCE_JAVASCRIPT_ACTIONS_TO_NODE|ACTIONS_ALLOW_USE_UNSECURE_NODE/,
     );
   }
-  assert.equal(count, 13);
+  assert.equal(count, 11);
 });

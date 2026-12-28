@@ -1,249 +1,151 @@
-# GitHub → Cloudflare Workers + Supabase
-
+# GitHub quality gate → Cloudflare Workers Builds
 
 ## Quick setup: single deployment pipeline
 
-**Current owner decision (v0.19.7): keep Workers + quality-gated GitHub Actions. Do not migrate this application to Pages.** Next.js server rendering, HttpOnly session refresh and finance API routes remain on the existing OpenNext Worker. This section is the canonical operator checklist; later historical records are evidence, not extra deployment pipelines.
+**Current owner decision, v0.19.8:** Cloudflare is the **only publisher**. A push to `main` runs the existing three GitHub quality jobs. After those jobs and the protected production approval, GitHub advances `cloudflare-production` to that exact commit. Cloudflare watches **that branch, not main**, installs/builds the application and deploys the existing **raas-paisa** Worker.
 
 ```text
-Push main → Chromium + Worker + mobile-WebKit quality jobs
-          → protected production environment / required approvals
-          → validate all deployment settings (no values logged)
-          → verify tested SHA is still current
-          → OpenNext build without provider/GitHub tokens
-          → recheck current SHA → explicitly deploy production Worker
+Push main → Chromium + Worker + mobile-WebKit quality checks
+          → GitHub protected production environment / required approvals
+          → recheck exact tested/current main SHA + native configuration
+          → fast-forward cloudflare-production (no app build/upload in this job)
+          → Cloudflare guarded install + OpenNext production build
+          → recheck SHA, GitHub quality/approval evidence and native invocation
+          → Cloudflare guarded OpenNext production deployment
+          → GitHub waits for native success/failure, not just branch acceptance
 ```
 
-### 1. Use one publisher, not two
+There is **no Pages migration**, static export, application rewrite, SQL change or domain cutover. GitHub quality jobs still build/test the application, including local Worker dry-runs; these are **not publishers** and receive no provider credential. Only the production handoff job has repository write permission. Local preview/build/smoke commands remain non-publishing.
 
-- Production Worker: **raas-paisa**. Staging Worker: **raas-paisa-staging**.
-- In each affected Cloudflare Worker's **Settings → Builds / Git integration**, disable/disconnect automatic provider-native Git builds that compete with this GitHub pipeline. Labels may vary. **Keep the Worker, domains, bindings, runtime variables and secrets.** This is an owner dashboard action; no provider settings were changed here.
-- There is no Pages framework preset, output directory or separate `npx wrangler deploy` command to enter for this setup. The guarded helper invokes matching OpenNext **build** and **deploy** with an explicit target. Plain `npm run build` is a Next/PWA build, not an OpenNext bundle.
-- Existing source revision checks, shared per-target concurrency, all three required quality jobs, production reviewers, release gates and the manual fallback remain intact. No new publication trigger or automatic approval was added.
+**Removed:** the GitHub-side application build/upload job, manual staging/production deployment workflow, reusable deployment workflow entry and `deploy:cloudflare` local shortcut/helper. There is no alternate supported staging publisher, Deploy Hook, branch-to-main direct publisher or manual workflow. Existing staging Worker/config remain for local test isolation; deleting remote resources is not part of this change. Historical deployment instructions in older release records are superseded by this guide.
 
-### 2. Configure GitHub Environments, once per target
+## 1. One-time safe cutover (owner dashboard/Git actions)
 
-In repository **Settings → Environments → production**, configure these exact names. For manual staging, configure the corresponding **staging** environment separately.
+These settings are **not** applied by changing repository files. Do not claim this cutover complete until a real gated run succeeds. Keep the current live Worker, domains, runtime secrets/bindings and Supabase project intact throughout.
 
-| Name | Location | Required value / decision |
+1. **Pause competing publishers first.** Disconnect old Cloudflare-native Git integrations for main and staging; remove any Pages/direct-upload automation/Deploy Hooks you previously configured for this application. Do not delete the Worker or domains. Stop/review old queued deployments. Disable the old manual deployment workflow in GitHub until the source update removes it. Remove the old `CLOUDFLARE_API_TOKEN` upload secret from **all GitHub environment/repository/organization scopes that supplied it**. Do not blindly revoke a token still used by another service: create/select a separate native build credential first. Old workflow reruns must no longer have a Worker-upload credential.
+2. **Bootstrap the release branch at the known pushed v0.19.6 base**, while native Git integration is disconnected. From the existing clean checkout, first confirm origin/main is still the reviewed base. Do not overwrite an existing release branch or force-push it:
+
+   ```bash
+   git ls-remote --heads origin refs/heads/main refs/heads/cloudflare-production
+   # Only if main is still 2b79aa7... and cloudflare-production does not exist:
+   git push origin 2b79aa79e1d2c0d4d34f7a2a97d242f28d1e2cac:refs/heads/cloudflare-production
+   ```
+
+   This creates a pointer, not a new source commit. If the remote differs, stop and review a fresh bootstrap plan. Do not point the release branch at a new unapproved revision manually. The initial base lacks the new `cloudflare:build` script, so a connection-time build using the required new commands is expected to **fail without upload**. That is a temporary bootstrap failure, not a reason to substitute a direct Wrangler command.
+3. Configure the **existing production Worker** as below: repository, release branch, exact commands, preview builds off, pinned tooling and required read-only credentials. Review/remove competing triggers and Deploy Hooks on the account. Configure GitHub environment settings and branch protections before approving anything.
+4. Import/review/push the v0.19.8 source handoff. Main's three quality jobs must pass. Production reviewers can then approve the handoff job **only if the actual release gates are met**. It advances the older bootstrap branch normally, causing the first valid Cloudflare build. No force push is used.
+5. Observe both the GitHub handoff job and native build history. Confirm that the exact approved commit deployed to **raas-paisa**, the existing domain still works and private/account responses are not cached. Upload success is not P8 acceptance.
+
+If an installation emits an out-of-memory error, preserve its output and stop rather than deleting the lockfile, globally changing npm or bypassing checks. The prior Windows fresh-cache diagnostic remains command-scoped, not a universal cache-corruption fix.
+
+## 2. Cloudflare production Worker settings
+
+On **raas-paisa → Settings → Builds** (labels may vary):
+
+| Setting | Required value |
+| --- | --- |
+| Repository | `rajeshlande/raas_paisa` through the Cloudflare GitHub App, limited to this repository |
+| Production branch | **cloudflare-production**, never main |
+| Root directory | Repository root (`/`) |
+| Build command | **npm run cloudflare:build** |
+| Deploy command | **npm run cloudflare:deploy** |
+| Preview / non-production branch builds | **Disabled** |
+| Production triggers | Exactly one, for cloudflare-production; no competing manual/API/Deploy Hook publisher |
+| Watch paths | All files included, none excluded; do not suppress a release containing only metadata/docs |
+| Build cache | May remain enabled; invocation-bound stamp prevents reuse of another build's completed output |
+| API token selection | Cloudflare-side scoped Workers deployment credential for the intended account/Worker; never copied to GitHub |
+
+Do not enter ordinary `npm run build`, raw `wrangler deploy`, version upload or a Pages output directory. The build wrapper performs `npm ci` followed by a token-free OpenNext build with explicit **production**. The deploy wrapper checks the same completed invocation and invokes OpenNext deploy with explicit **production**.
+
+### Build variables / secrets (not runtime bindings)
+
+| Name | Type | Value / purpose |
 | --- | --- | --- |
-| DEPLOYMENT_APPROVED | Environment **variable** | Exact `true` only after explicitly authorizing that deployment target. |
-| RELEASE_GATES_APPROVED | Environment **variable**, production only | Exact `true` only after actual owner-reviewed production acceptance. Passing CI or a completed upload does not establish P8 acceptance. Leave unset when incomplete. |
-| CLOUDFLARE_ACCOUNT_ID | Environment **variable** | Intended account's 32-character hexadecimal **Account ID**; not Zone ID, Worker name, token or URL. |
-| CLOUDFLARE_API_TOKEN | Environment **secret** | Only the scoped Workers token's single-line value, for the same account. No JSON, quotes, spaces, line breaks, `Bearer` prefix or copied CLI command. Never paste it into chat/logs. |
-| NEXT_PUBLIC_SITE_URL | Optional environment **variable** | Verified HTTPS public origin for build-time metadata; not runtime backend configuration. |
+| NODE_VERSION | Build variable | `26.14.0`, also pinned by `.node-version`; no silent fallback |
+| SKIP_DEPENDENCY_INSTALL | Build variable | Exact **1**. Required: default automatic dependency installation must be off so the guard runs first and installation scripts do not inherit credentials. |
+| CLOUDFLARE_ACCOUNT_ID | Build variable | Intended account's 32-hex Account ID; not Zone ID |
+| CLOUDFLARE_WORKER_TAG | Build variable | Existing production Worker's immutable **32-hex tag**, not the name or build/trigger UUID |
+| CLOUDFLARE_BUILDS_READ_TOKEN | Build secret | User-scoped, account-limited **Workers CI Read** / Builds read access; used only to inspect triggers/builds. The API also lists Workers Metadata Read-Only as an accepted read permission. Do not replace it with an upload/edit credential. |
+| GITHUB_READ_TOKEN | Build secret | Repository-limited fine-grained token with **Contents: read** and **Actions: read** only (Metadata read implicit). Used to inspect current main/release refs and exact-SHA quality/successful authorization/started handoff evidence. No GitHub write access. |
+| NEXT_PUBLIC_SITE_URL | Optional build variable | Verified existing HTTPS public origin for metadata; not backend runtime configuration |
+| WRANGLER_SEND_METRICS | Optional build variable | `false` |
 
-A secret and a variable with the same name are not interchangeable: the workflow reads the first four through their specified `vars`/`secrets` contexts. Preserve existing branch/reviewer protections. The built-in read-only GitHub token handles source checks; do not create another personal token. Approval values are never inferred, defaulted or written by the helper.
+`packageManager: npm@11.21.3` selects the reviewed npm version in the Cloudflare image; Node's version alone does not select npm. The wrapper verifies the Node version and npm-run user agent before installation. Retain the existing exact `allowScripts` approvals and lockfile. A different provider tool image fails closed; do not weaken install policy to work around it.
 
-The preflight reports **all** invalid/missing deployment settings together, using field names and remediation only. It rejects malformed token text before any source/build/upload subprocess. It does not trim or silently repair credentials. A syntactically accepted token is **not** proof of validity, account access or sufficient scope; only the provider can verify those. Native provider errors may still contain sensitive data: do not share raw logs, and rotate credentials that may have been exposed.
+Cloudflare injects `WORKERS_CI`, branch, SHA and build UUID; **do not override those system variables**. Select the native build API token using Cloudflare's build credential setting; its normal `CLOUDFLARE_API_TOKEN` value must be available to the deploy phase. Never put JSON, quotes, whitespace, `Bearer` or a CLI command in any token secret. Preflight reports invalid field names together without logging values or silently trimming them. Correct syntax does not certify provider permission.
 
-### 3. Keep runtime configuration separate
+### Worker tag and least-privilege read access
 
-On **each Worker**, review `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`, never a service-role/secret key) and `APP_ORIGIN` (exact public HTTPS origin without path/query/fragment). These stay server-side. Match the intended domain and Supabase Auth callback/recovery allowlist, and verify actual schema adoption separately. This patch performs no SQL or hosted migration. Do not change a working domain while simplifying CI, and do not cache private account/API responses.
+The Builds API identifies the existing Worker by its immutable **tag**, not `raas-paisa`. Obtain it through the account's Worker metadata/API using owner access; see the official references below. Do not invent a tag or use a trigger/build UUID. The same account/tag/read-token values are required by the GitHub production handoff and Cloudflare build guards.
 
-### 4. Publish and verify
+Builds read access is separate from the **Cloudflare-side upload token**. Keep them separate and rotate at expiry. If the account UI/API does not offer the documented read permissions, stop and investigate rather than granting broad edit credentials automatically. The scripts only **GET** Cloudflare metadata; GitHub never calls a provider build-start, upload or deployment endpoint.
 
-Use the project **Node 26.14.0** pin. Push reviewed source to main; inspect the run for that exact commit. All three quality jobs must pass before **Deploy verified main to Cloudflare Workers** is eligible. Required environment reviewers may still pause it. Check the actual production Worker version and app origin afterward; no hosted result is inferred from local tests.
+## 3. GitHub environment and branch protections
 
-For a settings-only correction, save the appropriate environment variable/secret and **Re-run failed jobs** if that revision is still current. No new code commit is needed. If main advanced, use the newer revision's successful run; never force a stale deployment or change approval values just to make a run green.
+Repository **Settings → Environments → production**:
 
-For staging/manual recovery, open **Manual Cloudflare Workers deployment**, choose staging or production and type **DEPLOY** after review. Full quality, target-specific approval/credentials and source checks still apply; production also requires release acceptance. Do not use a direct upload to bypass those gates.
+| Name | Location | Required value |
+| --- | --- | --- |
+| DEPLOYMENT_APPROVED | Environment variable | Exact `true` only after owner authorization of this target |
+| RELEASE_GATES_APPROVED | Environment variable | Exact `true` only after actual reviewed production acceptance; CI or a previous upload does not satisfy P8 |
+| CLOUDFLARE_ACCOUNT_ID | Environment variable | Same intended 32-hex account ID |
+| CLOUDFLARE_WORKER_TAG | Environment variable | Same production Worker tag |
+| CLOUDFLARE_BUILDS_READ_TOKEN | Environment secret | Same account-limited read-only Builds credential; **no Worker upload credential in GitHub** |
 
-If local `npm ci` runs out of memory, preserve the error and use a fresh command-scoped cache/low-concurrency diagnostic rather than deleting the lockfile, globally changing npm, disabling verification or pushing manually. The owner's v0.19.6 Windows logs showed a successful fresh-cache install followed by a cached retry heap failure; this does not prove a universal cache-corruption diagnosis. Installation robustness is not changed by this patch.
+Retain required production reviewers and the main-only environment restriction. A protected environment without configured required reviewers does not create a human approval by itself. The handoff job receives the built-in short-lived `GITHUB_TOKEN` with `contents: write`; other jobs remain read-only. It changes only the reviewed release ref using a non-force GitHub API update. There is no custom GitHub write/PAT secret in the workflow and no persisted checkout credential.
 
----
+Protect `main` with required reviews/quality checks. Protect `cloudflare-production` against direct human/other automation updates, deletion and force pushes; allow only the trusted GitHub Actions integration/reviewed administrators needed for the handoff. Account rule availability varies: review the effective ruleset, do not assume that a file in this repository enforces hosted permissions. Do **not** require the still-running promotion job itself to complete before permitting its release-ref update: that would create a circular gate. Never commit directly to the release branch; it is a pointer to an already reviewed main commit.
 
-> Paths in inline code and shell commands are relative to the project root unless stated otherwise.
+The Cloudflare guard independently checks all three successful exact-SHA jobs in the main-push quality workflow a **successfully completed production authorization/configuration step**, and a **started protected handoff step**, not merely a green aggregate badge. It also checks current main/release ref, local checkout, native build UUID/repository/commands, single trigger and other active Worker builds. Main is checked before/after the build and immediately before upload. These are fail-closed source checks, not an atomic provider-wide transaction or a security sandbox against account administrators who can replace scripts/settings.
 
-> **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](EVIDENCE.md) for preservation and regeneration.
+## 4. Serialization, retries and failure handling
 
-**Repository preparation originated in v0.12.3.** Current local follow-up evidence is in [P8 readiness review](P8-READINESS-REVIEW.md); this does not imply remote CI or deployment. The owner selected **Workers**, not Pages, to preserve Next.js server-side authentication, route handlers and the separate demo/account architecture. The owner subsequently authorized automatic production deployment from successful main-push quality runs in v0.19.5. This is workflow preparation, not a verified hosted deployment or production-readiness certificate. Current phase status and external gates remain in [IMPLEMENTATION-TRACKER.md](IMPLEMENTATION-TRACKER.md).
+GitHub serializes the production handoff with `cancel-in-progress: false` and waits up to 30 minutes for the Cloudflare native outcome. A queued ref update is not reported as deployed. Existing active native builds block a different promotion, including after a cancelled/timed-out GitHub job. An overlapping native invocation refuses publication. This keeps the supported lane from intentionally starting overlapping uploads; no claim of a provider-wide atomic lock is made.
 
-## What is prepared
+- **Missing configuration / permissions / API unavailable:** fail closed, with provider response bodies redacted. Fix the correct setting and rerun failed GitHub jobs for the same still-current main revision. No automatic approval, credential repair or write retry occurs.
+- **Cloudflare build/deploy failure:** inspect native build history without posting raw credentials/logs. Once fixed, retry the **same approved revision through the same guarded native build**. This is a retry of the sole publisher, not another manual workflow or direct upload. If the native failure already ended the GitHub handoff, rerun that failed GitHub job while the native retry runs, or after it succeeds, to reconcile the final outcome.
+- **Same-SHA GitHub retry:** does not rewrite the ref or start a second build. It resumes observation of native history. It cannot magically retrigger a failed build; retry it in Cloudflare's existing build history.
+- **Main advanced:** old build/ref/checkout is refused. Use the newer main revision's quality/approval run. Never force the release ref backwards to revive an old run.
+- **Timeout/cancellation:** publication may still be queued/running; inspect native history. No automatic cancellation, ref rewind, second trigger or rollback is attempted. The next handoff checks native activity first.
+- **Ref update denied by GitHub rules or token scope:** stop and inspect the effective branch/app permissions. Do not bypass reviews, add a broad write token or force-push just to make it green. The first hosted transfer, especially across workflow-file edits, remains an explicit acceptance check.
 
-- `wrangler.jsonc`: explicit staging (`raas-paisa-staging`) and production (`raas-paisa`) Workers, matching self-reference bindings, Node compatibility, preserved dashboard runtime variables and platform query-string redaction. No account IDs, domains or Supabase credentials are committed.
-- Account/API paths run through the Worker before static assets. Exact-path asset handling prevents HTML normalization bypassing middleware. `public/_headers` gives versioned public scripts immutable caching while the service worker stays no-store. Existing Next.js account/API private/no-store headers and PWA exclusions remain.
-- `.github/workflows/quality.yml`: Chromium/default/HTTP/performance, mobile-WebKit and local Worker build/dry-run/smoke jobs on pushes/PRs and as a reusable workflow. Those three test jobs remain credential-free. A separate **deploy-production** job runs only after all three succeed for a push to main while main is the default branch. It checks out the exact tested SHA and uses the protected production environment; PRs, tags, other branches and manual reusable-workflow calls do not auto-deploy.
-- `.github/workflows/deploy.yml`: retained manual/default-branch staging or production deployment with typed `DEPLOY` confirmation and full reusable quality jobs. Its deploy job shares per-target concurrency with automatic deployment. No SQL migration or hosted type-generation job exists.
-- `deploy:cloudflare`: refuses an implicit/unknown target or missing approval/credentials. Production additionally requires owner-reviewed release-gate approval. It builds without the Cloudflare or GitHub tokens, rechecks the current default-branch SHA before build and immediately before upload in CI, then invokes OpenNext deployment for the selected target. **This command performs hosted writes after a qualifying push or explicit manual run when the required environment is configured and approved.** It was not executed against a provider here.
-- Environment/key/dump/build ignores, empty `.env.example`/`.dev.vars.example`, a PR checklist, private security-reporting guidance and an owner-reviewed manual dependency-update policy (no scheduled Dependabot proposals). No license or Git author identity is invented.
+Prefer a reviewed forward fix on main for rollback. Emergency account-admin rollback is an external, separately reviewed incident action, not a second maintained deployment path. Raw `npx wrangler` remains installed for no-upload local tests; possession of credentials/account administrator privileges cannot be revoked through package scripts alone.
 
-## Local dependency/middleware remediation — 0.17.2
+## 5. Runtime / Supabase settings remain unchanged
 
-The known build-chain Terser advisory is resolved with a narrowly scoped minifier override; only Terser changed from5.46.0 to5.51.4. Full and production-only local audits report zero advisories at verification time. The OpenNext adapter was not downgraded. Run `npm run test:build-safety` **after building** to check both installed/locked resolution and the compiled Edge middleware manifest.
+On **each retained Worker**, keep server-side `SUPABASE_URL`, modern `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`, never service-role/secret/admin credentials) and exact public HTTPS `APP_ORIGIN` without path/query/fragment. Runtime variables are different from build secrets and are preserved by `keep_vars`. Check existing domains, Supabase Auth callback/recovery allowlists and actual schema adoption separately. No schema, Auth, API, financial logic or private-cache setting changes accompany this deployment cutover.
 
-Account refresh uses default-Edge `middleware.ts`, avoiding the adapter's experimental Node Proxy path. The Next filename deprecation warning remains a documented maintenance tradeoff; application pages/APIs stay Node runtime. CI now runs the build-safety tests and both `test:worker` (unconfigured boundary) and `test:worker:account` (loopback synthetic Auth gateway). Neither is hosted Auth certification or deployment. Follow [external acceptance](P8-EXTERNAL-ACCEPTANCE.md) for the owner-approved gates still missing.
+See [BACKEND.md](BACKEND.md), [RELEASING.md](RELEASING.md), [P8-EXTERNAL-ACCEPTANCE.md](P8-EXTERNAL-ACCEPTANCE.md) and the sole [implementation tracker](IMPLEMENTATION-TRACKER.md). Local/synthetic checks, a native success response and owner-reported earlier deployment do not certify hosted P8 acceptance.
 
-## 1. Review the existing repository — owner action
+## 6. Verify without publishing
 
-The owner previously reported pushing the project to **`rajeshlande/raas_paisa`**. This sandbox has no root Git metadata. The v0.19.5 investigation read the public workflow files at the owner-supplied d7c4770 revision; it did not authenticate to inspect environment secrets/protection settings, or execute hosted workflows. Work from your existing reviewed checkout; **do not reinitialize it, create a replacement remote or force-push** based on this guide. Confirm the intended repository before any later owner-authorized push. No source ZIP accompanies this handoff; prior external ZIPs were removed at the user's request and must not be recreated automatically.
+Use Node **26.14.0** and npm **11.21.3**:
 
-Before an authorized commit, inspect `git status --short --ignored`, `git diff --stat` and `git diff --check` in that existing checkout. Review staged content for credentials/private data; `.gitignore` alone is not a content audit. Generated `reports/` and `screenshots/` evidence is excluded from Git/source archives and preserved separately as described in [EVIDENCE.md](EVIDENCE.md). Build outputs, caches, environment files and dumps are excluded too. Generated `public/sw.js`/`offline.html` are recreated by the production build; keep the lockfile and use `npm ci` under the pinned Node version.
-
-Review the following controls in the actual repository; local YAML/policy checks cannot prove they are enabled:
-
-1. Enable Actions, dependency alerts and private vulnerability reporting. Protect the default branch with required PR review and quality jobs; restrict bypasses. Review action version pins/dependency updates under your security policy. Dependabot version-update configuration is removed. Disable automatic security-update PRs in GitHub settings separately, while retaining vulnerability alerts for manual review. Do not auto-merge dependency updates.
-2. Create or review GitHub **Environments** named exactly `staging` and `production`. Configure allowed deployment branches, required reviewers and prevent-self-review where the repository plan supports them. **The YAML cannot create these protections.** Typed `DEPLOY` confirmation on the manual path does not replace environment protection or security review. Automatic deployment still waits for required environment reviewers; for fully unattended deployment, the owner must separately decide whether that protection is appropriate. This patch does not remove reviewers or attest to release acceptance.
-3. Review remote CI results against the intended source commit before approving a deployment. The supplied v0.19.4 Chromium output was648pass/2fail, not a passing release gate. Actual branch protection, environment settings and the other job outcomes remain unverified in this workspace.
-
-No commit, tag, push or repository setting change was performed here.
-
-## 2. Configure each environment — owner action, not performed here
-
-### GitHub environment settings
-
-| Name                     | Kind                          | Value / purpose                                                                                                                                                                                                              |
-| ------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`   | Environment secret            | A real least-privilege Workers deployment token, scoped to the intended account/resources. Do not use a global API key or put this in code/build vars.                                                                       |
-| `CLOUDFLARE_ACCOUNT_ID`  | Environment variable          | Actual intended Cloudflare account ID. The deploy guard validates its shape, not ownership or scope.                                                                                                                         |
-| `DEPLOYMENT_APPROVED`    | Environment variable          | Leave unset until the owner deliberately authorizes this target; exact value `true` enables the guarded command.                                                                                                             |
-| `RELEASE_GATES_APPROVED` | Environment variable          | **Production only:** leave unset until required hosted/security/recovery/device acceptance is reviewed and evidenced. Exact `true` is an operator attestation, not an automated certificate. Do not set merely to bypass P8. |
-| `NEXT_PUBLIC_SITE_URL`   | Optional environment variable | Verified HTTPS public origin for build-time canonical/social metadata. Public by design, never a key/token. Set independently per target if used.                                                                            |
-
-The deployment token is supplied only to the protected deployment step, not PR/test jobs or the application. The helper removes it and the read-only GitHub token from the build subprocess. `GH_TOKEN` is supplied from the built-in `${{ github.token }}` only for read-only source checks; do not create another personal token for that purpose. CI does not need any Supabase key or database password. Secret/service-role keys must never be browser/app runtime credentials.
-
-### Cloudflare runtime settings — separately on BOTH Workers
-
-Create/bootstrap the intended Worker names through your Cloudflare account, review plan/resource limits, then configure runtime variables/secrets for each target. If renaming a Worker, update its matching `WORKER_SELF_REFERENCE` service value too. No R2/KV/database cache or custom domain is provisioned by these files.
-
-| Runtime name               | Required value                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `SUPABASE_URL`             | The intended environment’s actual HTTPS Supabase project origin                             |
-| `SUPABASE_PUBLISHABLE_KEY` | Its modern **`sb_publishable_…`** key; never `sb_secret_…`, service-role or legacy JWT keys |
-| `APP_ORIGIN`               | Exact HTTPS browser origin serving this Worker; no path, query or fragment                  |
-
-Use encrypted Worker secrets for these settings if desired; the publishable key is not a privileged secret, but this app intentionally uses server-only settings. Dashboard runtime settings are kept by `keep_vars: true`. Staging and production need their own settings; do not assume environment variables inherit. Build-only values do not configure a deployed runtime.
-
-For explicit owner-controlled CLI setup, Wrangler can prompt without putting values into command history:
-
-```sh
-# HOSTED WRITES — run later only after selecting/authorizing the intended account.
-npx --no-install wrangler secret put SUPABASE_URL --env staging
-npx --no-install wrangler secret put SUPABASE_PUBLISHABLE_KEY --env staging
-npx --no-install wrangler secret put APP_ORIGIN --env staging
-# Repeat deliberately with --env production only when appropriate.
-```
-
-Do not put real values in `.env.example`, `.dev.vars.example`, Wrangler `vars`, PRs, logs or chat. If all three account settings are absent the app intentionally leaves cloud accounts disabled; the separate browser-local demo still runs. Partial/invalid settings fail closed. Secrets entered in the Cloudflare dashboard are not a substitute for testing the resulting Auth/origin behavior.
-
-### Supabase — separately reviewed setup
-
-Prefer separate disposable development/staging and production projects. In the intended project, review and apply the **entire `supabase/schema.sql`** as the project administrator, after the backup/adoption review in [supabase/README.md](../supabase/README.md). The current source expects **1.4.0 / revision5**, including separate lending; review actual hosted adoption before approving production. This workflow never applies or upgrades the database. Never run archive SQL, `db reset`, `db push`, edit applied payloads or put an administrator key in the app. Nothing in GitHub Actions applies hosted SQL.
-
-Set the actual Auth Site URL and allowed redirect URLs to the exact authorized origin. Include the app’s confirmation callback `/api/auth/callback` and recovery callback `/api/auth/callback?flow=recovery` at that origin; verify the provider’s actual redirect matching rather than allowing broad wildcards. Configure SMTP/provider policy, email confirmation and rate limits. Test real confirmation/recovery/PKCE, refresh/expiry/revocation, cookies/origin checks and two-owner data isolation through the deployed Worker. Do not treat email/password login against the earlier local stack as proof these hosted flows work.
-
-Do not enable a CDN **Cache Everything** rule on `/account`, `/account/*` or `/api/*`. Verify private/no-store/CDN behavior from the intended public hostname, not just localhost. Review logging retention/access and do not log cookies, authorization headers, financial bodies or callback codes. Query redaction reduces one exposure path; it is not a complete logging audit.
-
-## 3. Verify locally before enabling deployment
-
-Prerequisites: **Node 26.14.0**, pinned in `.node-version` and used by all CI/deployment jobs (package accepts Node 26.14+ within 26), npm dependencies and Chromium for browser tests.
-
-```sh
-npm ci
+```bash
 npm run release:verify
 npm run db:schema:check
+npm run check:docs
 npm run check:deployment
 npm run test:deployment
+npm run test:toolchain
 npm run typecheck
 npm run build:cloudflare -- --env staging
-# Local bundling only: exits without upload, deployment or cloud credentials.
 npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
 npm run test:worker
+npm run test:worker:account
+npm run build
 ```
 
-`test:worker` starts a short-lived local workerd process on loopback port 8788, without cloud credentials. It deliberately requires absent account settings/local secret files and verifies the **unconfigured** public/account boundary, private finance API/callback failure, PWA worker identity and immutable public assets. It stops its subprocess group afterward. It does not test hosted Auth or configure Supabase. Use the separate documented [P8-LOCAL-STACK.md](P8-LOCAL-STACK.md) for disposable real Supabase verification.
+These commands do not publish or migrate SQL. `cloudflare:build` and `cloudflare:deploy` are **provider-invocation guarded** commands; they are not local deployment shortcuts. Never synthesize provider context variables to bypass them. Mock-based orchestration tests certify local control flow only; actual webhook delivery, branch permissions, tooling image, token scope, native metadata shape and live runtime require the first owner-operated hosted acceptance run.
 
-The default Chromium suite expects an unconfigured production Next server on port 3000; HTTP fixtures use separate local ports. Worker smoke is not a replacement for those checks. CI runs both job groups without provider credentials.
+## Official reference (checked for this design)
 
-Clean-checkout PWA builds require the maintained `pwa/offline.html` source. `tools/build-pwa.mjs` recreates both ignored outputs, `public/offline.html` and `public/sw.js`; never rely on an old local copy. `npm run test:pwa-build` uses clean temporary fixtures and runs in all three quality jobs. A missing precache resource makes worker installation fail, so `navigator.serviceWorker.ready` may never resolve. Check the worker registration/install error and every precache URL rather than increasing test timeouts or allowing incomplete offline caches.
+- [Workers Builds Git integration](https://developers.cloudflare.com/workers/ci-cd/builds/)
+- [Production branch / preview controls](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)
+- [Build configuration and injected variables](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+- [Build image: Node/npm selection and skipping automatic install](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+- [Builds API setup and Worker tag](https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/)
+- [Read-only build listing API / pagination](https://developers.cloudflare.com/api/builds/methods/list/)
 
-When investigating a supplied CI log, record its commit SHA and workflow commands. A 468-test run with the old taxonomy-upgrade helper does not match the current 589-test workspace. Local passing tests are not proof that the tested remote revision is fixed or that a new remote run succeeded.
-
-**Runtime acceptance still required:** local 0.17.2 replaced the experimental Node Proxy path with compiled default-Edge middleware. Next’s middleware-filename deprecation remains a documented compatibility tradeoff. Local Worker checks do not waive intended-environment Auth/runtime acceptance; do not bypass session verification or convert this app to a static Pages export.
-
-## 4. Automatic production and retained manual deployment
-
-### One-time owner setup before enabling production
-
-Review the outstanding hosted/security/recovery/device gates first. In **GitHub repository Settings → Environments → production**, configure the intended branch/reviewer protections and the existing settings table above:
-
-- Environment secret `CLOUDFLARE_API_TOKEN`: a scoped **Workers** deployment token for the intended account, not a Pages-only token. Never post its value in chat or logs.
-- Environment variable `CLOUDFLARE_ACCOUNT_ID`: actual32-hex account ID.
-- Environment variable `DEPLOYMENT_APPROVED`: exact `true` after deliberately authorizing production deployment.
-- Environment variable `RELEASE_GATES_APPROVED`: exact `true` **only after the owner reviews and accepts the required production gates**. Green local CI alone is not that acceptance; do not set it merely to get past a guard.
-- Optional `NEXT_PUBLIC_SITE_URL`: intended HTTPS production origin for build-time public metadata. Worker runtime `APP_ORIGIN`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` remain separately configured and preserved by keep_vars.
-
-These settings were not inspected or changed here. No authenticated GitHub/Cloudflare connector was available. A source fix cannot supply missing credentials or create environment protections. P8 remains Blocked in the sole tracker; this workflow does not certify it.
-
-### What happens after pushing main
-
-1. **UI quality and performance** runs the existing chromium, worker and mobile-webkit jobs for that exact commit.
-2. Only if all three succeed does **Deploy verified main to Cloudflare Workers** become eligible. No duplicate full quality run is introduced.
-3. The protected production environment releases its scoped credentials/approval variables. If reviewers are configured, the job waits for their approval; this is not a workflow failure.
-4. The job checks out github.sha, installs the lockfile, and invokes the same guarded helper with the production target. The helper verifies both local HEAD and current GitHub default-branch HEAD against that SHA before building and immediately before upload. Unreadable API state or a newer main commit refuses upload; wait for the new commit's successful run rather than forcing the old one.
-5. Verify the Cloudflare **Workers & Pages → raas-paisa Worker** deployment and the intended production origin. The selected platform is Workers, so it will not appear as a new Pages deployment. Use one deployment writer for this Worker: if provider-native Git builds or another pipeline already targets it, review that separately rather than running competing publishers. No provider build integration was inspected or changed here.
-
-Manual and automatic production jobs share cloudflare-deploy-production concurrency with cancel-in-progress=false. This serializes deployments; source checks catch stale queued/building runs. The remote ref check and provider upload are separate operations, not an atomic cross-provider transaction. A push arriving after the last check must be handled by its own quality/deployment run; do not claim transactional rollback or hosted acceptance from these guards.
-
-### Manual staging or production
-
-1. On the repository default branch, open **Actions → Manual Cloudflare Workers deployment → Run workflow**.
-2. Select staging or production and type **DEPLOY**. The reusable quality jobs must pass; automatic production is skipped for this manual event.
-3. Approve the selected environment as configured. Its own credentials/approval variables and production release gate, if applicable, are still required. Both paths pin/recheck source revisions and preserve runtime variables.
-
-The workflow rebuilds the selected source separately per target; it does not promote a certified immutable staging artifact automatically, create a Git tag/release or apply database SQL. Manual local deployment still uses explicit credentials/approvals:
-
-```sh
-# ACTUAL HOSTED DEPLOYMENT: run only after authorizing the target and gates.
-npm run deploy:cloudflare -- --env staging --confirm
-# Production also requires owner-reviewed RELEASE_GATES_APPROVED=true.
-```
-
-No credentials or approval variables were enabled and no hosted deployment command was executed here.
-
-### If deployment does not start or is blocked
-
-- Failed quality job: fix that failure; deployment is intentionally skipped. Check downloadable traces/screenshots under the existing quality artifacts.
-- No deploy-production job on an older commit: the automatic path starts only after the v0.19.5 workflow changes are pushed. The former deploy.yml workflow was manual-only.
-- PR/tag/other branch: no automatic production deployment by design. Main must still be the default branch.
-- Waiting for approval: review the production Environment protection settings; do not remove them automatically.
-- Missing approval/token/account ID: configure the exact production Environment names above after owner review, rather than weakening the helper.
-- Default branch advanced: allow the newest main revision's checks/deploy job to complete. Do not force an older run.
-- Worker uploaded but account setup remains disabled: check the Worker runtime settings, APP_ORIGIN/Auth redirects and separately reviewed schema adoption. NEXT_PUBLIC_SITE_URL alone does not configure runtime accounts.
-
-## Rollback and recovery
-
-- Record the deployed commit, Worker version and schema ledger before changes. Use the provider’s reviewed previous-Worker-version rollback procedure if appropriate; previous code must remain compatible with the actual current schema and account formats. This workflow does not automate or certify rollback.
-- Never delete schema ledger entries, run an unreviewed down-migration or restore stale demo manifests to undo a UI deployment. Schema history is append-only. A Worker rollback is not a database restore.
-- The earlier same-cluster logical restore drill is limited evidence. Define encrypted/retained backups, an isolated intended-environment restore, reconciliation and recovery objectives before production approval.
-- Installed PWAs can retain an earlier shell until the existing update prompt is accepted. Finish drafts before reload. Do not clear user storage to force an update; verify account/API cache bypass and offline-demo separation after rollback too.
-
-## Sources and handoff evidence
-
-- [Cloudflare Next.js hosting distinction](https://developers.cloudflare.com/pages/framework-guides/nextjs/)
-- [Cloudflare GitHub Actions deployment](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
-- [OpenNext environment variables and runtime settings](https://opennext.js.org/cloudflare/howtos/env-vars)
-- [OpenNext existing-app setup](https://opennext.js.org/cloudflare/get-started)
-
-These references informed the prepared configuration, not permission to change a provider account. Local verification evidence is in `reports/github-readiness/verification.json` and accompanying logs. No remote CI run, repository push, Supabase hosted migration, Cloudflare account setup, deployment or full P8 completion is claimed.
-
-
-## Toolchain warnings and troubleshooting
-
-v0.19.6 moves the project and every existing `setup-node` job to **Node 26.14.0** through `.node-version`; package/lock engines now accept `>=26.14.0 <27`. Use `node --version` before installing. Earlier Node 22 records elsewhere or in historical reviews remain evidence of those earlier executions, not current setup instructions.
-
-| Message in the owner's v0.19.5 Windows log | Cause and resolution |
-| --- | --- |
-| `EBADENGINE`, required Node 22/current Node 26 | Fixed by the explicitly approved Node 26 migration. Do not set `engine-strict=false` to hide a mismatch. |
-| Install scripts not covered by `allowScripts` | v0.19.6 approves **only** `esbuild@0.28.2` and `workerd@1.20261208.1`. Their locked postinstall scripts select/install and validate platform binaries; if optional binaries are missing they can use npm/registry download fallbacks. These scripts execute code, so this is a deliberate narrow trust decision, not a claim that dependencies are harmless. No `--all`, wildcard approval, disable-security setting or blanket script suppression was added. Future versions need fresh review; the toolchain test detects stale approvals. |
-| Next ignored a lockfile above the Git checkout | Explicit Turbopack and output-tracing roots now resolve from `next.config.ts`, not the current working directory or ancestor lockfiles. **Do not delete** an unrelated `C:\Users\Rajesh\package-lock.json`. The retained test-only fixture explicitly shares the parent root for its dependency symlink. |
-| `middleware` convention deprecated; use `proxy` | Intentionally remains visible. The locked `@opennextjs/cloudflare@1.21.0` labels Node middleware experimental/not officially maintained, whereas the tested account refresh remains in compiled Edge middleware. Do not run the suggested canary codemod or rename this authentication boundary solely to remove the warning. Revisit after supported adapter migration and account/Worker acceptance. |
-| GitHub warns actions target deprecated Node 20 | Official checkout/setup-node/upload-artifact actions now use reviewed v6 commit pins (their own runtime is Node 24). This is separate from the application Node 26 pin. No forced-runtime or insecure-node override was added. |
-| `node-domexception@1.0.0` deprecated | Remains a transitive development-tool warning: `wrangler → cloudflare@5.2.0 → formdata-node@4.4.1 → node-domexception@1.0.0`. No application import was added. Do not force an untested major override, edit the lockfile's deprecation metadata or silence all npm warnings. Review upstream-compatible updates separately. |
-| npm funding notice / zero vulnerabilities | Informational at that install, not a failing check or a security certification. |
-
-With the bundled npm used for this patch, `npm install-scripts ls` should report no unreviewed install scripts after `npm ci`. Policy keys are exact versions, and the lockfile retains resolved URLs/integrities. This setting is npm-version-dependent; it is not an independent package sandbox or a replacement for lockfile/release review. Normal installation still requires network access to configured registries and may execute the two approved binary installers.
-
-`npm ci`, the production build and the local Worker bundle/smokes must pass before treating this migration as verified. A local Next build alone does not exercise the Workerd runtime. No warning cleanup approves hosted activation, skips quality jobs, changes protected environments or runs hosted SQL. P8 status remains solely in the implementation tracker.
-
-Action revisions reviewed for this patch: [checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803), [setup-node](https://github.com/actions/setup-node/commit/249970729cb0ef3589644e2896645e5dc5ba9c38), [upload-artifact](https://github.com/actions/upload-artifact/commit/b7c566a772e6b6bfb58ed0dc250532a479d7789f). Their exact `action.yml` files declare Node 24. Keep future action updates owner-reviewed; pinning does not certify all upstream code. Hosted Ubuntu runners, existing cache inputs, artifact retention and read-only permissions are retained.
+The design uses the supported **single production branch**, not an invented API-only `branch_excludes=["*"]` configuration. The provider [troubleshooting reference](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/) restricts production-trigger filters to one literal branch and empty excludes. Build watch-path exclusions are not used as an authorization control.

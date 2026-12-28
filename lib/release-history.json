@@ -6,6 +6,23 @@
   },
   "releases": [
     {
+      "version": "0.19.8",
+      "date": "2026-12-28",
+      "sections": {
+        "Added": [],
+        "Changed": [
+          "Move the sole application publisher to Cloudflare Workers Builds after GitHub Chromium, Worker and mobile-WebKit quality plus protected production approval. GitHub only fast-forwards an exact-SHA release ref and observes native outcome; keep test builds/non-upload dry-runs, current-source checks and serialization safeguards. Pin Cloudflare npm selection to the already reviewed npm 11.21.3 without changing dependency versions."
+        ],
+        "Fixed": [],
+        "Removed": [
+          "Remove GitHub-side Worker build/upload, manual staging/production deployment workflow, reusable deployment entry and the old local deployment shortcut/helper. Replace current deployment guidance with one safe owner-operated release-branch cutover and no competing publisher. Preserve staging resources/config for local testing."
+        ],
+        "Security": [
+          "Guard native install/build/deploy with exact current-main/release-ref/checkout, successful same-SHA GitHub quality/production-authorization and started protected handoff-step evidence, single-trigger/build identity and no competing active native builds. Aggregate/redact invalid configuration, scrub credentials from install/build children and bind completed output to native SHA/build UUID. No hosted settings, credentials, push/deployment, SQL or domain changes were performed."
+        ]
+      }
+    },
+    {
       "version": "0.19.7",
       "date": "2026-12-28",
       "sections": {
@@ -115,7 +132,7 @@
         "Added": [
           "Account-only interest-free lending and borrowing for friends/family/others: positive INR loans, optional due dates and notes, bounded direction/status/person searches, separate receivable/payable/overdue totals and partial repayment history. No transaction or net-worth effects, contact access, messages, interest or automatic local-data import.",
           "Guarded personal-loan create/edit/delete and repayment/void actions with exact integer paise, stable per-draft UUIDs, expected revisions, explicit saved-state review after failed/uncertain writes, retained void history and no offline queue. Lazy account UI keeps the existing phone bottom navigation and protects in-memory forms through Back/Cancel, pending-save and update guards.",
-          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1–4 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
+          "Append canonical schema1.4.0/revision5 for owner-isolated lending tables/read RPCs and one narrowly constrained write RPC; steps1\u20134 remain byte-identical. Direct API table writes are denied; writes enforce owner/config/loan locks, revisions, bounds, repayment totals and history retention. Prepare and test locally only; hosted SQL and deployment are separate owner actions."
         ],
         "Changed": [
           "Add reviewed additive lending RPC TypeScript signatures without fabricating regenerated Supabase output. Require the new schema objects on future local-stack type generation; generated database.types.ts stays unchanged until a real local stack is available.",
@@ -617,7 +634,7 @@
       "sections": {
         "Added": [
           "Light, Dark and System appearance preferences, saved on the device and available offline.",
-          "Version information and release notes in Settings → About.",
+          "Version information and release notes in Settings \u2192 About.",
           "Validated semantic-version release tooling and a maintained changelog."
         ],
         "Changed": [

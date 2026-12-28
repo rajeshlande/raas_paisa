@@ -11,6 +11,20 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.8] — 2026-12-28
+
+### Changed
+
+- Move the sole application publisher to Cloudflare Workers Builds after GitHub Chromium, Worker and mobile-WebKit quality plus protected production approval. GitHub only fast-forwards an exact-SHA release ref and observes native outcome; keep test builds/non-upload dry-runs, current-source checks and serialization safeguards. Pin Cloudflare npm selection to the already reviewed npm 11.21.3 without changing dependency versions.
+
+### Removed
+
+- Remove GitHub-side Worker build/upload, manual staging/production deployment workflow, reusable deployment entry and the old local deployment shortcut/helper. Replace current deployment guidance with one safe owner-operated release-branch cutover and no competing publisher. Preserve staging resources/config for local testing.
+
+### Security
+
+- Guard native install/build/deploy with exact current-main/release-ref/checkout, successful same-SHA GitHub quality/production-authorization and started protected handoff-step evidence, single-trigger/build identity and no competing active native builds. Aggregate/redact invalid configuration, scrub credentials from install/build children and bind completed output to native SHA/build UUID. No hosted settings, credentials, push/deployment, SQL or domain changes were performed.
+
 ## [0.19.7] — 2026-12-28
 
 ### Changed
