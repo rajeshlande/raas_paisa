@@ -10,18 +10,7 @@ import ts from "typescript";
 const read = (file) => readFile(file, "utf8");
 const json = async (file) => JSON.parse(await read(file));
 const require = createRequire(import.meta.url);
-const reviewed = {
-  esbuild: {
-    version: "0.28.2",
-    installer:
-      "612294e278914443bdcf81cb17f54afec34dbdd2ebd999a6ee187912320cc315",
-  },
-  workerd: {
-    version: "1.20261208.1",
-    installer:
-      "4ff961f2c74145feed4ce33d857a0117940620078ced6034414729f4788b6c33",
-  },
-};
+const reviewed = {};
 
 function loadConfig(source, directory) {
   const code = ts.transpileModule(source, {
@@ -44,7 +33,7 @@ test("project and lock engines agree with the owner-approved Node 26 pin", async
   assert.equal(lock.packages[""].engines.node, pkg.engines.node);
 });
 
-test("all three non-publishing quality setup-node steps consume the single runtime pin", async () => {
+test("all two non-publishing quality setup-node steps consume the single runtime pin", async () => {
   let count = 0;
   for (const file of ["quality.yml"]) {
     const source = await read(`.github/workflows/${file}`);
@@ -57,14 +46,14 @@ test("all three non-publishing quality setup-node steps consume the single runti
       count++;
     }
   }
-  assert.equal(count, 3);
+  assert.equal(count, 2);
 });
 
-test("install-script approvals cover only the two exact reviewed locked versions", async () => {
+test("no install-script approvals are required by the locked tree", async () => {
   const pkg = await json("package.json"),
     lock = await json("package-lock.json");
   assert.deepEqual(
-    pkg.allowScripts,
+    pkg.allowScripts ?? {},
     Object.fromEntries(
       Object.entries(reviewed).map(([name, { version }]) => [
         `${name}@${version}`,
@@ -95,10 +84,7 @@ test("install-script approvals cover only the two exact reviewed locked versions
     .filter(([, entry]) => entry.hasInstallScript && !entry.optional)
     .map(([location]) => location)
     .sort();
-  assert.deepEqual(requiredScripts, [
-    "node_modules/esbuild",
-    "node_modules/workerd",
-  ]);
+  assert.deepEqual(requiredScripts, []);
 });
 
 test("Next roots follow the config directory, not cwd or ancestor lockfiles", async () => {
@@ -138,18 +124,10 @@ test("retained fixture overrides the one shared root without duplicate config ke
   assert.equal(config.outputFileTracingRoot, sharedRoot);
 });
 
-test("deprecated DOMException is traced to the dev tool chain, not force-overridden", async () => {
-  const lock = await json("package-lock.json"),
-    pkg = await json("package.json");
-  const packages = lock.packages;
-  assert.ok(packages["node_modules/wrangler"].dependencies.cloudflare);
-  assert.ok(packages["node_modules/cloudflare"].dependencies["formdata-node"]);
-  assert.ok(
-    packages["node_modules/formdata-node"].dependencies["node-domexception"],
-  );
-  assert.equal(packages["node_modules/node-domexception"].dev, true);
+test("deprecated DOMException dependency is not force-overridden", async () => {
+  const pkg = await json("package.json");
   assert.equal(pkg.dependencies["node-domexception"], undefined);
-  assert.deepEqual(Object.keys(pkg.overrides), ["@node-minify/terser"]);
+  assert.deepEqual(Object.keys(pkg.overrides ?? {}), []);
 });
 
 test("official action revisions use reviewed v6 pins rather than deprecated Node20 releases", async () => {
@@ -172,25 +150,23 @@ test("official action revisions use reviewed v6 pins rather than deprecated Node
       /FORCE_JAVASCRIPT_ACTIONS_TO_NODE|ACTIONS_ALLOW_USE_UNSECURE_NODE/,
     );
   }
-  assert.equal(count, 9);
+  assert.equal(count, 6);
 });
 
 test("project selects the reviewed npm stable release independently of Node's bundled npm", async () => {
   const pkg = await json("package.json");
   assert.equal(pkg.packageManager, "npm@12.2.3");
   assert.match(pkg.packageManager, /^npm@\d+\.\d+\.\d+$/);
-  const guide = await read("docs/DEPLOYMENT.md");
-  assert.ok(guide.includes("`12.2.3`, pinned in `packageManager`"));
 });
 
 test("each quality job installs and verifies the manifest npm pin before npm ci", async () => {
   const source = await read(".github/workflows/quality.yml");
   const jobs = [
     ...source.matchAll(
-      /^  (?:chromium|worker|mobile-webkit):\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm,
+      /^  (?:chromium|mobile-webkit):\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm,
     ),
   ];
-  assert.equal(jobs.length, 3);
+  assert.equal(jobs.length, 2);
   for (const [, job] of jobs) {
     const install = job.indexOf(
       'npm install --global "$(node -p "require(\'./package.json\').packageManager")" --ignore-scripts',

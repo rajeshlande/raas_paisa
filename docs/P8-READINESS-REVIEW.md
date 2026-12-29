@@ -80,7 +80,7 @@ The user selected “P8 readiness review”: review remaining blockers and compl
 - OpenNext staging-target build succeeds under pinned Node. Build warning: **Node.js middleware support on Cloudflare is experimental and not officially maintained by OpenNext maintainers.** Keep intended-runtime Auth/cookie/origin/private-route behavior as an explicit release gate, not waived by local login smoke.
 - Wrangler **`deploy --dry-run`** bundles locally and exits without upload. It does not create/configure a Worker or certify account/resource/plan compatibility.
 - Local workerd smoke: **6 passed** — public login, private unconfigured account rendering, fail-closed finance API/private cache headers, fail-closed callback/no external redirect, exact built service worker/no-store, and immutable public scripts. No real Auth session, email, hosted adapter or database was certified.
-- [DEPLOYMENT.md](DEPLOYMENT.md) now starts from the owner-reported existing `rajeshlande/raas_paisa` checkout. Remote contents/settings/CI were not inspected. Removed automatic assumptions about a new repository/source ZIP and corrected the recovery-control path in historical handoff guidance.
+- DEPLOYMENT.md now starts from the owner-reported existing `rajeshlande/raas_paisa` checkout. Remote contents/settings/CI were not inspected. Removed automatic assumptions about a new repository/source ZIP and corrected the recovery-control path in historical handoff guidance.
 
 ### Dependency review — unresolved moderate build-chain finding
 
@@ -140,7 +140,7 @@ npm run test:worker                # refuses configured environment/secret files
 npm run release:verify
 ```
 
-Do **not** remove `--dry-run` or substitute a hosted deployment as part of this local review. The old `deploy:cloudflare` shortcut is removed in v0.19.8; see the current [deployment guide](DEPLOYMENT.md). Read the Worker smoke guard before use. Real-stack/type-generation commands require the separately reviewed local-stack prerequisites and are intentionally absent from this runnable checklist.
+Do **not** remove `--dry-run` or substitute a hosted deployment as part of this local review. The old `deploy:cloudflare` shortcut is removed in v0.19.8; see the current deployment guide. Read the Worker smoke guard before use. Real-stack/type-generation commands require the separately reviewed local-stack prerequisites and are intentionally absent from this runnable checklist.
 
 ## Evidence locations
 
