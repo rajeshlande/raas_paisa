@@ -1,13 +1,15 @@
 {
   "name": "raas_paisa",
-  "version": "0.19.15",
+  "version": "0.19.16",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build && node tools/build-pwa.mjs",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
+    "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "test:e2e": "playwright test",
+    "build:cloudflare": "opennextjs-cloudflare build",
     "test:performance": "node tools/lighthouse-audit.mjs current && node tools/check-performance.mjs",
     "audit:ui": "node tools/audit-ui.mjs current",
     "test:backend:http": "node tools/test-backend-http.mjs",
@@ -31,7 +33,9 @@
     "test:build-safety": "node --test tools/tests/build-safety.test.mjs",
     "test:pwa-build": "node --test tools/tests/pwa-build.test.mjs",
     "test:colour-themes": "node --test tools/tests/colour-themes.test.mjs",
-    "test:toolchain": "node --test tools/tests/toolchain.test.mjs"
+    "test:toolchain": "node --test tools/tests/toolchain.test.mjs",
+    "cloudflare:build": "opennextjs-cloudflare build --env production",
+    "cloudflare:deploy": "opennextjs-cloudflare deploy --env production"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
@@ -57,6 +61,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "0.6.3",
+    "@opennextjs/cloudflare": "1.21.0",
     "@playwright/test": "latest",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^22",
@@ -66,10 +71,20 @@
     "prettier": "^3.10.3",
     "supabase": "3.6.0",
     "tailwindcss": "4.3.5",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "wrangler": "4.173.1"
   },
   "engines": {
     "node": ">=26.14.0 <27"
+  },
+  "overrides": {
+    "@node-minify/terser": {
+      "terser": "5.51.4"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261208.1": true
   },
   "packageManager": "npm@12.2.3"
 }

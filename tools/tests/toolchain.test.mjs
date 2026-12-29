@@ -10,7 +10,18 @@ import ts from "typescript";
 const read = (file) => readFile(file, "utf8");
 const json = async (file) => JSON.parse(await read(file));
 const require = createRequire(import.meta.url);
-const reviewed = {};
+const reviewed = {
+  esbuild: {
+    version: "0.28.2",
+    installer:
+      "612294e278914443bdcf81cb17f54afec34dbdd2ebd999a6ee187912320cc315",
+  },
+  workerd: {
+    version: "1.20261208.1",
+    installer:
+      "4ff961f2c74145feed4ce33d857a0117940620078ced6034414729f4788b6c33",
+  },
+};
 
 function loadConfig(source, directory) {
   const code = ts.transpileModule(source, {
@@ -49,11 +60,11 @@ test("all two non-publishing quality setup-node steps consume the single runtime
   assert.equal(count, 2);
 });
 
-test("no install-script approvals are required by the locked tree", async () => {
+test("install-script approvals cover only the two exact reviewed locked versions", async () => {
   const pkg = await json("package.json"),
     lock = await json("package-lock.json");
   assert.deepEqual(
-    pkg.allowScripts ?? {},
+    pkg.allowScripts,
     Object.fromEntries(
       Object.entries(reviewed).map(([name, { version }]) => [
         `${name}@${version}`,
@@ -84,7 +95,10 @@ test("no install-script approvals are required by the locked tree", async () => 
     .filter(([, entry]) => entry.hasInstallScript && !entry.optional)
     .map(([location]) => location)
     .sort();
-  assert.deepEqual(requiredScripts, []);
+  assert.deepEqual(requiredScripts, [
+    "node_modules/esbuild",
+    "node_modules/workerd",
+  ]);
 });
 
 test("Next roots follow the config directory, not cwd or ancestor lockfiles", async () => {
@@ -124,10 +138,18 @@ test("retained fixture overrides the one shared root without duplicate config ke
   assert.equal(config.outputFileTracingRoot, sharedRoot);
 });
 
-test("deprecated DOMException dependency is not force-overridden", async () => {
-  const pkg = await json("package.json");
+test("deprecated DOMException is traced to the dev tool chain, not force-overridden", async () => {
+  const lock = await json("package-lock.json"),
+    pkg = await json("package.json");
+  const packages = lock.packages;
+  assert.ok(packages["node_modules/wrangler"].dependencies.cloudflare);
+  assert.ok(packages["node_modules/cloudflare"].dependencies["formdata-node"]);
+  assert.ok(
+    packages["node_modules/formdata-node"].dependencies["node-domexception"],
+  );
+  assert.equal(packages["node_modules/node-domexception"].dev, true);
   assert.equal(pkg.dependencies["node-domexception"], undefined);
-  assert.deepEqual(Object.keys(pkg.overrides ?? {}), []);
+  assert.deepEqual(Object.keys(pkg.overrides), ["@node-minify/terser"]);
 });
 
 test("official action revisions use reviewed v6 pins rather than deprecated Node20 releases", async () => {
@@ -157,6 +179,8 @@ test("project selects the reviewed npm stable release independently of Node's bu
   const pkg = await json("package.json");
   assert.equal(pkg.packageManager, "npm@12.2.3");
   assert.match(pkg.packageManager, /^npm@\d+\.\d+\.\d+$/);
+  const guide = await read("docs/DEPLOYMENT.md");
+  assert.ok(guide.includes("`12.2.3`, pinned in `packageManager`"));
 });
 
 test("each quality job installs and verifies the manifest npm pin before npm ci", async () => {

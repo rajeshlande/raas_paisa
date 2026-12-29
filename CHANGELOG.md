@@ -11,6 +11,12 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.16] — 2026-12-29
+
+### Changed
+
+- Restore Cloudflare Workers/OpenNext deployment configuration for git-connected Workers Builds auto-deployment from main: wrangler.jsonc (production target raas-paisa, keep_vars, Worker-first account/API routes), open-next.config.ts, public/_headers, .dev.vars.example, cloudflare build/deploy npm scripts, @opennextjs/cloudflare 1.21.0 plus wrangler 4.173.1 devDependencies with lockfile restored (zero version drift from the previously verified tree), exact esbuild/workerd install-script approvals and the scoped terser override, restored toolchain/deployment-guide/minifier guard tests, and docs/DEPLOYMENT.md with dashboard connection steps (production branch main, build npm run cloudflare:build, deploy npm run cloudflare:deploy, runtime SUPABASE_URL/SUPABASE_PUBLISHABLE_KEY/APP_ORIGIN on the Worker). GitHub quality workflow remains credential-free with two jobs. Production OpenNext build and Wrangler production dry-run pass locally (56 assets, 1.42 MiB gzip). No dashboard connection, deployment or hosted setting was changed by this source update; the owner connects the repository in the Cloudflare dashboard to enable auto-deploys.
+
 ## [0.19.15] — 2026-12-29
 
 ### Changed
