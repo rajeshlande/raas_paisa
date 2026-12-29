@@ -50,7 +50,7 @@ Run memory-heavy builds/database/browser suites **sequentially**. Focused result
 
 The HTTP gateway is **test-only synthetic Auth plus canonical SQL in serialized single-session PGlite**, not hosted Auth/PostgREST or real multi-connection concurrency certification. No fresh clean install, full default-suite, remote CI, hosted security/email/recovery, manual assistive-technology or physical-device acceptance is implied. P8 status remains in the [sole implementation tracker](IMPLEMENTATION-TRACKER.md). Release/version status is also recorded there; implementation evidence does not itself mean a Git commit, deployment or hosted schema activation.
 
-[Requirements](specs/012-personal-loans/spec.md) · [Spec Kit plan](specs/012-personal-loans/plan.md) · [task checklist](specs/012-personal-loans/tasks.md).
+[Requirements](specs/012-personal-loans/spec.md).
 
 ## Local release record
 

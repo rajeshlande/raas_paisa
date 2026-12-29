@@ -21,8 +21,7 @@ On iOS/iPadOS use Safari → Share → Add to Home Screen (Open as Web App when 
 
 ## Audit, spec and implementation record
 
-- [Unslop audit / research and attribution](specs/001-mobile-first-pwa/research.md)
-- [Specification](specs/001-mobile-first-pwa/spec.md), [plan](specs/001-mobile-first-pwa/plan.md), [tasks](specs/001-mobile-first-pwa/tasks.md), [requirements checklist](specs/001-mobile-first-pwa/checklist.md)
+- [Specification](specs/001-mobile-first-pwa/spec.md)
 - [Local convergence review](specs/001-mobile-first-pwa/convergence.md)
 - [Sole phase tracker and open acceptance gates](IMPLEMENTATION-TRACKER.md)
 

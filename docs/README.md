@@ -52,48 +52,46 @@ Run `npm run check:docs` to check the layout, local Markdown-link targets and co
 
 - [Mobile PWA guide and physical-device checklist](MOBILE-PWA.md)
 
-- [Unslop audit and research](specs/001-mobile-first-pwa/research.md)
-- [Mobile requirements](specs/001-mobile-first-pwa/spec.md), [implementation plan](specs/001-mobile-first-pwa/plan.md), [tasks](specs/001-mobile-first-pwa/tasks.md), [requirements-quality checklist](specs/001-mobile-first-pwa/checklist.md).
+- [Mobile requirements](specs/001-mobile-first-pwa/spec.md) and [implementation convergence](specs/001-mobile-first-pwa/convergence.md).
 - Spec Kit command definitions are under `docs/tooling/spec-kit/commands/`; executable templates/workflows are under `.specify/`. This is tooling, not a second phase tracker.
 
 ## Staged Dribbble-inspired refinements
 
-- [Reference scan and original-design decisions](specs/002-ledger-design-system/research.md)
-- [Requirements](specs/002-ledger-design-system/spec.md), [step-by-step implementation plan](specs/002-ledger-design-system/plan.md), [task checklist](specs/002-ledger-design-system/tasks.md) and [requirements review](specs/002-ledger-design-system/checklist.md) and [Stage1 scoped convergence](specs/002-ledger-design-system/convergence.md).
+- [Requirements](specs/002-ledger-design-system/spec.md) and [Stage1 scoped convergence](specs/002-ledger-design-system/convergence.md).
 - Stage1 is the current foundation/dashboard slice. Activity/forms, budget/wealth and final integration/device review remain explicit later stages.
 
 ## Indian category master specification
 
-[Requirements](specs/003-indian-category-master/spec.md), [implementation and future accounting plan](specs/003-indian-category-master/plan.md), [source/accounting review](specs/003-indian-category-master/research.md), [tasks](specs/003-indian-category-master/tasks.md) and [requirements checklist](specs/003-indian-category-master/checklist.md) and [scoped convergence](specs/003-indian-category-master/convergence.md). Catalogue-first delivery preserves the two-level structure; unsupported accounting classes are reference only.
+[Requirements](specs/003-indian-category-master/spec.md) and [scoped convergence](specs/003-indian-category-master/convergence.md). Catalogue-first delivery preserves the two-level structure; unsupported accounting classes are reference only.
 
 ## Configuration and Settings
 
-Current user correction: **Configuration** contains Payment methods and Categories; **Settings** contains Appearance, App & data and About, in both demo and account workspaces. [Requirements](specs/006-settings-configuration-split/spec.md), [Spec Kit plan](specs/006-settings-configuration-split/plan.md), [tasks](specs/006-settings-configuration-split/tasks.md) and [scoped convergence](specs/006-settings-configuration-split/convergence.md). Existing controls/data/history/explicit upgrade and demo-account boundaries are preserved. Earlier [five-section hub feature005](specs/005-app-configuration-hub/plan.md) and [payment-only feature004](specs/004-payment-methods-configuration/plan.md) remain historical scope, not current screen ownership.
+Current user correction: **Configuration** contains Payment methods and Categories; **Settings** contains Appearance, App & data and About, in both demo and account workspaces. [Requirements](specs/006-settings-configuration-split/spec.md) and [scoped convergence](specs/006-settings-configuration-split/convergence.md). Existing controls/data/history/explicit upgrade and demo-account boundaries are preserved. Earlier [five-section hub feature005](specs/005-app-configuration-hub/spec.md) and [payment-only feature004](specs/004-payment-methods-configuration/spec.md) remain historical scope, not current screen ownership.
 
 ## Audit improvements — feature007
 
-[Requirements](specs/007-audit-improvements/spec.md), [Spec Kit implementation plan](specs/007-audit-improvements/plan.md), [tasks](specs/007-audit-improvements/tasks.md), and [finding-by-finding convergence and verification](specs/007-audit-improvements/convergence.md). Authorized implementation of the fourteen UI/UX audit findings, retaining financial safeguards and Configuration/Settings ownership. Main roadmap status remains in the implementation tracker.
+[Requirements](specs/007-audit-improvements/spec.md) and [finding-by-finding convergence and verification](specs/007-audit-improvements/convergence.md). Authorized implementation of the fourteen UI/UX audit findings, retaining financial safeguards and Configuration/Settings ownership. Main roadmap status remains in the implementation tracker.
 
 ## Coordinated colour themes — feature008 (v0.18.0)
 
-[Requirements](specs/008-colour-themes/spec.md), [Spec Kit implementation plan](specs/008-colour-themes/plan.md), [task checklist](specs/008-colour-themes/tasks.md) and [implementation/verification record](specs/008-colour-themes/convergence.md). Existing-app Green/Blue/Purple/Amber palettes, independent of Light/Dark/System. Released locally in v0.18.0 after the owner lifted the hold and approved the 21 December 2026 history label. Main status and verification remain in the implementation tracker.
+[Requirements](specs/008-colour-themes/spec.md) and [implementation/verification record](specs/008-colour-themes/convergence.md). Existing-app Green/Blue/Purple/Amber palettes, independent of Light/Dark/System. Released locally in v0.18.0 after the owner lifted the hold and approved the 21 December 2026 history label. Main status and verification remain in the implementation tracker.
 
 ## Overview / Insights separation — feature009 (v0.18.0)
 
-[Requirements](specs/009-overview-insights/spec.md), [Spec Kit plan](specs/009-overview-insights/plan.md), [tasks](specs/009-overview-insights/tasks.md) and [scoped verification](specs/009-overview-insights/convergence.md). Owner-approved separation: quick summary/recent entries on Overview; charts and breakdowns exclusively on Insights. Supersedes the older Overview analysis disclosure; Transactions and account screens are unchanged. Included in the local v0.18.0 release after explicit owner authorization; see the tracker for current verification and limits.
+[Requirements](specs/009-overview-insights/spec.md) and [scoped verification](specs/009-overview-insights/convergence.md). Owner-approved separation: quick summary/recent entries on Overview; charts and breakdowns exclusively on Insights. Supersedes the older Overview analysis disclosure; Transactions and account screens are unchanged. Included in the local v0.18.0 release after explicit owner authorization; see the tracker for current verification and limits.
 
 ## Mobile Add entry icon — feature010 (v0.18.0)
 
-[Requirements](specs/010-mobile-add-icon/spec.md), [Spec Kit plan](specs/010-mobile-add-icon/plan.md), [tasks](specs/010-mobile-add-icon/tasks.md) and [verification](specs/010-mobile-add-icon/convergence.md). Mobile floating entry control is plus-icon-only with its existing accessible name and48px touch target; desktop actions and financial behavior are unchanged. Included in local v0.18.0. Earlier performance/release holds and subsequent rechecks are retained in the implementation tracker.
+[Requirements](specs/010-mobile-add-icon/spec.md) and [verification](specs/010-mobile-add-icon/convergence.md). Mobile floating entry control is plus-icon-only with its existing accessible name and48px touch target; desktop actions and financial behavior are unchanged. Included in local v0.18.0. Earlier performance/release holds and subsequent rechecks are retained in the implementation tracker.
 
 ## Real account entry
 
-- [Requirements and boundaries](specs/011-real-account-entry/spec.md), [implementation and test plan](specs/011-real-account-entry/plan.md), [tasks and verification](specs/011-real-account-entry/tasks.md).
+- [Requirements and boundaries](specs/011-real-account-entry/spec.md).
 
 ## Personal lending and borrowing — feature012 (v0.19.0)
 
-[Usage, schema activation and verification limits](PERSONAL-LOANS.md), [requirements](specs/012-personal-loans/spec.md), [Spec Kit plan](specs/012-personal-loans/plan.md) and [tasks](specs/012-personal-loans/tasks.md). Account-only separate manual ledger; no automatic transaction/net-worth effects or hosted execution. Release status belongs to the implementation tracker.
+[Usage, schema activation and verification limits](PERSONAL-LOANS.md) and [requirements](specs/012-personal-loans/spec.md). Account-only separate manual ledger; no automatic transaction/net-worth effects or hosted execution. Release status belongs to the implementation tracker.
 
 ## Responsive Settings — feature013 (v0.19.1)
 
-[Requirements](specs/013-responsive-settings/spec.md), [Spec Kit plan](specs/013-responsive-settings/plan.md) and [tasks](specs/013-responsive-settings/tasks.md) and [implementation/verification](specs/013-responsive-settings/convergence.md). Shared responsive presentation work preserves account/data boundaries and Settings/Configuration ownership; progress belongs only to the implementation tracker.
+[Requirements](specs/013-responsive-settings/spec.md) and [implementation/verification](specs/013-responsive-settings/convergence.md). Shared responsive presentation work preserves account/data boundaries and Settings/Configuration ownership; progress belongs only to the implementation tracker.
