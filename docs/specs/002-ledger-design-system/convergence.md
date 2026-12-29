@@ -1,6 +1,6 @@
 # Stage1 scoped review and convergence
 
-2026-12-07 · v0.13.1 · [Specification](spec.md) · [Plan](plan.md) · [Tasks](tasks.md)
+2026-12-07 · v0.13.1 · [Specification](spec.md)
 
 ## Outcome
 

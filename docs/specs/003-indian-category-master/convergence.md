@@ -1,6 +1,6 @@
 # Catalogue-first implementation — scoped convergence
 
-2026-12-07 · v0.14.0 · [Spec](spec.md) · [Plan](plan.md) · [Tasks](tasks.md)
+2026-12-07 · v0.14.0 · [Spec](spec.md)
 
 ## Delivered
 

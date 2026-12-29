@@ -11,6 +11,18 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.15] — 2026-12-29
+
+### Changed
+
+- Redesign the account sign-in, create-account, forgot-password and reset-password screens (components/cloud/auth.tsx and cloud-gate styles in app/globals.css): gradient backdrop, elevated rounded card with per-mode icon badge and pill eyebrow, icon-adorned taller inputs with focus rings, password show/hide toggle, loading spinner on submit, icon error/success banners, segmented account-access links with aria-current, and a subtle entrance animation (disabled under prefers-reduced-motion). Behaviour is unchanged: identical headings, labels, hints, button texts, validation focus behaviour and Supabase session API flow. Typecheck, production build and rendered-page checks pass; browser E2E runs in CI.
+
+## [0.19.14] — 2026-12-29
+
+### Changed
+
+- Remove intermediate Spec Kit working artifacts from completed feature folders under docs/specs/ (36 research/plan/tasks/checklist files across features 001-013), keeping each feature's spec.md and convergence.md. Drop now-broken links in the documentation index, IMPLEMENTATION-TRACKER, MOBILE-PWA, PERSONAL-LOANS and two convergence headers. All 25 top-level guides, phase records and Spec Kit tooling under docs/tooling/ are unchanged; documentation checks pass (67 documents, 25 indexed guides).
+
 ## [0.19.13] — 2026-12-29
 
 ### Changed
