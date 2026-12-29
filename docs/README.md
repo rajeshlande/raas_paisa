@@ -4,6 +4,7 @@ All main project guides and phase notes live in this folder. Run shell commands 
 
 ## Setup and operations
 
+- [Deployment](DEPLOYMENT.md) — Cloudflare Workers Builds (OpenNext) git auto-deploy from `main`, runtime settings, dashboard connection and troubleshooting.
 - [Backend](BACKEND.md) — architecture, account/API boundaries and backend activation.
 - [Database](../supabase/README.md) — canonical SQL, schema checks and database-specific instructions.
 - [Releasing](RELEASING.md) — version governance and controlled release commands.

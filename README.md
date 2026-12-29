@@ -212,6 +212,7 @@ see [Documentation](#documentation).
 | ------ | ------- |
 | `npm run dev` | Start the development server on `0.0.0.0:3000` |
 | `npm run build` | Production build (runs `release:check` + `db:schema:check` first, then Next.js and the PWA worker generator) |
+| `npm run cloudflare:build` / `cloudflare:deploy` | Cloudflare Workers Builds build/deploy commands (OpenNext, production) |
 | `npm start` | Serve the production build |
 | `npm run typecheck` | TypeScript type-checking (`tsc --noEmit`) |
 | `npm run test:e2e` | Playwright end-to-end tests (Chromium) |
@@ -268,13 +269,16 @@ The schema file configures no Auth/email settings and deploys nothing by itself.
 
 ## Deployment
 
-No deployment configuration is included in this repository — there are no
-hosting-specific files (no Vercel, Netlify, Docker or Cloudflare/Wrangler
-configuration), and no provider credentials are stored in Git. The deployment
-target will be chosen by the project owner; only the files that target needs
-will be added then.
-
-Until then, the app deploys as a standard Next.js Node server:
+Cloudflare Workers Builds (OpenNext) is configured in this repository for
+git-connected auto-deployment: connecting the repo in the Cloudflare
+dashboard (production branch `main`, build command `npm run cloudflare:build`,
+deploy command `npm run cloudflare:deploy`) publishes the production Worker
+`raas-paisa` on every push to `main`. Set `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY` and `APP_ORIGIN` as **runtime** variables on the
+Worker in the dashboard — build-time values alone are not sufficient. Full
+dashboard steps and troubleshooting: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Until the owner completes that one-time dashboard connection, no deployment is
+claimed here. The app also runs locally as a standard Next.js Node server:
 
 ```sh
 npm ci --omit=dev   # or your platform's install step, with the pinned npm
