@@ -11,6 +11,13 @@ A version entry does not imply a deployment or hosted Supabase release.
 
 No pending changes recorded.
 
+## [0.19.13] — 2026-12-29
+
+### Changed
+
+- Remove all Cloudflare/OpenNext deployment configuration (wrangler.jsonc, open-next.config.ts, public/_headers, .dev.vars.example, deployment checker and Worker smoke tools/tests, the CI worker job and deploy scripts, docs/DEPLOYMENT.md) and prune the lockfile of wrangler/@opennextjs/workerd/esbuild/@node-minify/terser trees, including the now-unused terser override and install-script approvals. Supabase runtime settings (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, APP_ORIGIN in .env.example) and all application code are unchanged; no replacement deployment target is configured yet.
+- Rewrite README.md to an industry-standard structure (badges, table of contents, features, tech stack, prerequisites, getting started, environment-variable and script tables, project structure, testing/CI, database, deployment, documentation index, versioning, security, contributing and license), replacing the accumulated version-by-version history prose. Historical detail remains in CHANGELOG.md, lib/release-history.json and docs/.
+
 ## [0.19.12] — 2026-12-28
 
 ### Changed
