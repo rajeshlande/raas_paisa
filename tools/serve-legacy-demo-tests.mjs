@@ -63,8 +63,6 @@ for (const key of [
   "SUPABASE_URL",
   "SUPABASE_PUBLISHABLE_KEY",
   "APP_ORIGIN",
-  "CLOUDFLARE_API_TOKEN",
-  "CLOUDFLARE_ACCOUNT_ID",
 ])
   delete env[key];
 let child;
