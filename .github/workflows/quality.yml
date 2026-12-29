@@ -31,9 +31,7 @@ jobs:
       - run: npm run test:db-types-tool
       - run: npm run check:docs
       - run: npm run test:docs
-      - run: npm run check:deployment
       - run: npm run test:toolchain
-      - run: npm run test:deployment
       - run: node --test tools/tests/playwright-routing.test.mjs
       - run: npm run typecheck
       - run: npm run build
@@ -63,48 +61,6 @@ jobs:
             reports/
             screenshots/
             test-results/
-
-  worker:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      WRANGLER_SEND_METRICS: "false"
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - name: Select pinned npm
-        run: |
-          npm install --global "$(node -p "require('./package.json').packageManager")" --ignore-scripts
-          test "$(npm --version)" = "$(node -p "require('./package.json').packageManager.slice(4)")"
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run release:verify
-      - run: npm run check:docs
-      - run: npm run test:docs
-      - run: npm run check:deployment
-      - run: npm run build:cloudflare -- --env staging
-      - run: npm run test:build-safety
-      - run: node --test tools/tests/real-entry.test.mjs
-      - run: npm run test:pwa-build
-      - run: npm run test:colour-themes
-      - name: Bundle Worker locally without uploading
-        run: npx --no-install wrangler deploy --dry-run --env staging --outdir .cache/worker-dry-run
-      - run: npm run test:worker
-      - run: npm run test:worker:account
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always()
-        with:
-          name: worker-smoke-report
-          retention-days: 14
-          if-no-files-found: warn
-          path: |
-            reports/cloudflare-smoke.json
-            reports/p8-remediation/worker-account.json
 
   mobile-webkit:
     runs-on: ubuntu-latest

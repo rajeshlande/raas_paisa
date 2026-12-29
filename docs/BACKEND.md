@@ -25,7 +25,7 @@ The account workspace includes server-paginated/sorted transactions, search/type
 
 ## GitHub and Workers deployment preparation
 
-[DEPLOYMENT.md](DEPLOYMENT.md) provides the v0.12.3 repository/CI and owner-controlled staging/production deployment steps, exact runtime setting/redirect requirements, cache restrictions and unresolved hosted Auth/runtime gates. Local unconfigured workerd smoke now passes; this is not the real hosted Auth/PKCE/refresh acceptance. The Node middleware experimental warning remains. No hosted migration/configuration/deployment occurred.
+DEPLOYMENT.md provides the v0.12.3 repository/CI and owner-controlled staging/production deployment steps, exact runtime setting/redirect requirements, cache restrictions and unresolved hosted Auth/runtime gates. Local unconfigured workerd smoke now passes; this is not the real hosted Auth/PKCE/refresh acceptance. The Node middleware experimental warning remains. No hosted migration/configuration/deployment occurred.
 
 ## Architecture
 

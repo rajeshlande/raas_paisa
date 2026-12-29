@@ -4,7 +4,6 @@ All main project guides and phase notes live in this folder. Run shell commands 
 
 ## Setup and operations
 
-- [Deployment](DEPLOYMENT.md) — implemented direct-main Workers/OpenNext source configuration, no custom promotion/build-guard secrets; retained quality CI, required runtime-vs-build values, Worker inline-theme troubleshooting and owner-operated dashboard/protection cutover.
 - [Backend](BACKEND.md) — architecture, account/API boundaries and backend activation.
 - [Database](../supabase/README.md) — canonical SQL, schema checks and database-specific instructions.
 - [Releasing](RELEASING.md) — version governance and controlled release commands.

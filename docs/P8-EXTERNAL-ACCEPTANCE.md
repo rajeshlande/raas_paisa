@@ -17,7 +17,7 @@ Record privately, outside Git:
 - [ ] SMTP/mailbox testing permission and redaction/retention rules: **not supplied**.
 - [ ] Physical device/browser/assistive-technology matrix agreed with the owner: **not supplied**.
 
-Never paste deployment tokens, database passwords, session cookies, Auth links, full dumps or service-role keys into chat, reports or commits. Use provider secret controls. Follow [DEPLOYMENT.md](DEPLOYMENT.md) and the [canonical schema instructions](../supabase/README.md); this worksheet is not migration authorization.
+Never paste deployment tokens, database passwords, session cookies, Auth links, full dumps or service-role keys into chat, reports or commits. Use provider secret controls. Follow DEPLOYMENT.md and the [canonical schema instructions](../supabase/README.md); this worksheet is not migration authorization.
 
 ## 2. Hosted Auth and intended-runtime checks — all not run
 

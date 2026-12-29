@@ -131,7 +131,7 @@ test("blocked and corrupted preference storage bootstrap safely with Green and n
 });
 test("all quality jobs run token/initialization regressions and configured WebKit includes palettes", async () => {
   const workflow = await readFile(".github/workflows/quality.yml", "utf8");
-  assert.equal((workflow.match(/npm run test:colour-themes/g) || []).length, 3);
+  assert.equal((workflow.match(/npm run test:colour-themes/g) || []).length, 2);
   assert.match(
     await readFile("playwright.mobile.config.ts", "utf8"),
     /"colour-themes.spec.ts"/,

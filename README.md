@@ -4,17 +4,15 @@
 
 ## Deployment
 
-**Implemented source configuration (v0.19.10):** Cloudflare Workers Builds publishes directly from `main` using OpenNext. Custom promotion/native guards and GitHub production approvals/credentials are removed; all three GitHub quality jobs remain. Native deployment does **not** wait for post-push CI: configure required PR checks/protected main before enabling it. See the [deployment guide](docs/DEPLOYMENT.md#quick-setup-single-deployment-pipeline) for the owner-operated dashboard cutover and required runtime values. No hosted setting or deployment was changed here; no Pages migration or domain/runtime change.
-
-**Worker browser compatibility (v0.19.12):** disable Wrangler name-preservation helpers in serialized theme scripts; real Worker Chromium checks now cover initialization before hydration and interactive themes. The account setup gate still requires valid **runtime** values, not only build variables; see [troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).
+No deployment configuration is included in this repository; the owner will specify a deployment target separately. The app builds and runs locally with `npm run build && npm start`. The account setup gate requires valid Supabase **runtime** values (see `.env.example`), not only build variables. No hosted setting or deployment is claimed here.
 
 ## Toolchain
 
-Use **Node 26.14.0** from `.node-version` with **npm 12.2.3** from `packageManager` before `npm ci`; GitHub selects/verifies the npm pin explicitly, and Cloudflare should select it from the manifest (verify its hosted install log). Reviewed install-script approvals are version-specific. See [toolchain warnings and troubleshooting](docs/DEPLOYMENT.md#toolchain-warnings-and-troubleshooting).
+Use **Node 26.14.0** from `.node-version` with **npm 12.2.3** from `packageManager` before `npm ci`; GitHub selects/verifies the npm pin explicitly. Reviewed install-script approvals are version-specific.
 
 ## Documentation
 
-All project guides and phase notes are organized in **[docs/](docs/README.md)**. Start with the index for setup, deployment, backend, roadmap, status and verification guidance. Root Markdown is limited to this overview, maintenance rules, security policy and the generated changelog; database-local READMEs remain beside their SQL files.
+All project guides and phase notes are organized in **[docs/](docs/README.md)**. Start with the index for setup, backend, roadmap, status and verification guidance. Root Markdown is limited to this overview, maintenance rules, security policy and the generated changelog; database-local READMEs remain beside their SQL files.
 
 > **Report storage:** Paths under `reports/` refer to untracked local evidence or downloadable CI artifacts, not files in this repository. See [EVIDENCE.md](docs/EVIDENCE.md) for preservation and regeneration.
 
@@ -81,10 +79,9 @@ Seed data is illustrative, principally November/December 2026. Select another re
 | React Hook Form             | 7.92.0                                                       |
 | Zod                         | 4.6.7                                                        |
 | Supabase JS / SSR           | 2.120.0 / 0.12.7 installed; **not connected**                |
-| OpenNext Cloudflare adapter | 1.21.0, configuration provided                               |
 | UI                          | Radix Dialog/Slot, local Button/Dialog, Lucide icons, Sonner |
 
-Dependency lockfile records exact installed versions. Earlier advisory counts are historical, not a current security certification; review current audit results before production. Use Node **26.14.0** (`.node-version`), now shared by local setup and CI. See the deployment guide for exact-version install-script approvals and intentionally retained upstream deprecations.
+Dependency lockfile records exact installed versions. Earlier advisory counts are historical, not a current security certification; review current audit results before production. Use Node **26.14.0** (`.node-version`), now shared by local setup and CI.
 
 ## Local commands
 
@@ -109,21 +106,21 @@ The server binds to `0.0.0.0`. Browser code uses relative navigation and no loca
 
 `reports/` and `screenshots/` are not needed to run/deploy the app and are excluded from Git/source ZIPs. Historical evidence remains local with a separate archive; CI uploads fresh reports as expiring artifacts. See [EVIDENCE.md](docs/EVIDENCE.md).
 
-## GitHub and deployment preparation
+## GitHub
 
-**Start with [DEPLOYMENT.md](docs/DEPLOYMENT.md)** for separate staging/production Workers, runtime settings, approval gates and rollback limits. Since v0.19.5, successful main-push quality runs can automatically deploy the exact verified current revision to the protected production Worker; manual staging/production deployment remains available. Owner-configured credentials, production acceptance and environment protections still apply. No hosted provider setup or deployment is verified by this source handoff. Cloudflare Pages/static export is not the selected architecture.
+The quality workflow runs credential-free checks (Chromium and mobile WebKit jobs) on pushes and pull requests. No deployment pipeline, provider credentials or production approval environment is configured in this repository.
 
-## Deployment and live-project gates
+## Live-project gates
 
-`open-next.config.ts` and `wrangler.jsonc` are prepared for Cloudflare Workers. No deployment, Cloudflare account, domain, free-plan capacity or production compatibility is established merely by these files. `npm run build:cloudflare` builds the adapter output; deployment commands require the owner's explicit account configuration and approval.
+No hosting or deployment configuration is included in this repository. Connecting a hosted project still requires the owner's chosen deployment target and explicit account configuration and approval.
 
 Supabase integration code and `.env.example` are now provided, with a separate `/account` route family. Connecting a project still requires the reviewed migration, hosted Auth/SMTP settings, exact callback origins, actual-stack verification, type regeneration and advisors. See [BACKEND.md](docs/BACKEND.md); environment variables do not convert the **demo** routes to real auth.
 
-**OpenNext warns that Node.js middleware support on Cloudflare is experimental.** Next16's session-refresh proxy uses that path. Worker runtime/session/cache acceptance remains a release gate, even though bundle compilation passes. No deployment is claimed.
+Hosted runtime/session/cache acceptance remains a release gate for whatever deployment target is chosen. No deployment is claimed.
 
 ## Verification
 
-Production Next.js build, TypeScript and OpenNext Cloudflare Worker bundle compilation pass, with the middleware caveat above. The UI-only follow-up is documented in [UI-REVIEW.md](docs/UI-REVIEW.md). The generated service worker is verified identical in `public/sw.js` and the Cloudflare asset bundle. No hosted deployment or Cloudflare runtime/plan acceptance is claimed.
+Production Next.js build and TypeScript pass. The UI-only follow-up is documented in [UI-REVIEW.md](docs/UI-REVIEW.md). The generated service worker is verified in `public/sw.js`. No hosted deployment or runtime acceptance is claimed.
 
 The v0.12.3 deployment-preparation checks passed locally: **23 focused PWA/version/account-boundary checks, 64 HTTP/browser fixtures, 12 release-tool tests, 6 type-generation-tool tests, 8 deployment-policy tests and 6 unconfigured local Worker smoke checks**. Production/adapter build, staging and production local dry-run bundling, TypeScript, release/schema checks and unchanged performance budgets pass. The full default 468-case and 19 real local-Supabase stages were last rerun in v0.12.2, not relabelled as fresh in this preparation-only request. See `reports/github-readiness/verification.json`. Remote GitHub Actions and hosted Auth/runtime remain unverified.
 
@@ -140,7 +137,7 @@ Existing coverage includes offline reload/create/edit/configuration, cache polic
 
 ### Build and cache policy
 
-`npm run build` runs Next.js and then `tools/build-pwa.mjs`, which generates `public/sw.js` from `pwa/service-worker.js` using the current build ID and exact static asset list. The OpenNext build invokes that package build and copies the freshly generated worker into `.open-next/assets`. Do not edit the generated worker directly. Worker registration is production-only; use `npm run build && npm start` to exercise offline behavior, not `npm run dev`.
+`npm run build` runs Next.js and then `tools/build-pwa.mjs`, which generates `public/sw.js` from `pwa/service-worker.js` using the current build ID and exact static asset list. Do not edit the generated worker directly. Worker registration is production-only; use `npm run build && npm start` to exercise offline behavior, not `npm run dev`.
 
 The service worker precaches **anonymous public demo HTML with credentials omitted**, immutable build assets, manifest/icons and the offline fallback. It never saves live navigation responses, financial records, API responses, POST requests, authorization-bearing requests or third-party content to Cache Storage. Browser-local records remain in localStorage, outside that cache. The backend follow-up adds an explicit network-only early return for `/account`, `/account/*` and `/api/*`, covered by a cache-boundary test. Account HTML and financial API responses are never cached or replaced by the demo shell. Re-review this boundary before changing routing, adding personalized demo HTML or enabling offline cloud data.
 
